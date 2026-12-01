@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}Edit profile{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Edit profile · {{ i.full_name }}</h1>
+
+<form method="post" class="col-lg-7" novalidate>
+    <div class="mb-3">
+        <label class="form-label" for="expertise">Expertise</label>
+        <input class="form-control {{ error_class(errors, 'expertise') }}" id="expertise" name="expertise"
+               maxlength="100" value="{{ form.get('expertise', '') }}" required>
+        {{ field_error(errors, 'expertise') }}
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="bio">Public bio</label>
+        <textarea class="form-control {{ error_class(errors, 'bio') }}" id="bio" name="bio" rows="6" required>{{ form.get('bio', '') }}</textarea>
+        {{ field_error(errors, 'bio') }}
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="qualifications">Qualifications <span class="text-body-secondary">(optional)</span></label>
+        <textarea class="form-control" id="qualifications" name="qualifications" rows="3">{{ form.get('qualifications') or '' }}</textarea>
+    </div>
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-link" href="{{ url_for('instructors.instructor_profile', user_id=i.user_id) }}">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,81 @@
+from decimal import Decimal
+
+from flask import abort, flash, redirect, render_template, request, url_for
+
+from app.database import execute, query
+
+from . import bp
+from . import queries as q
+
+# NOTE (M4): edit and dashboard will be limited to the instructor themself (and admins)
+# once login exists. In M3 the instructor is chosen by the user_id in the URL.
+
+
+def _get_instructor_or_404(user_id):
+    instructor = query(q.GET_INSTRUCTOR, (user_id,), one=True)
+    if instructor is None:
+        abort(404)
+    return instructor
+
+
+@bp.route("/")
+def list_instructors():
+    return render_template("instructors/list.html", instructors=query(q.LIST_INSTRUCTORS))
+
+
+@bp.route("/<int:user_id>")
+def instructor_profile(user_id):
+    instructor = _get_instructor_or_404(user_id)
+    workshops = query(q.LIST_INSTRUCTOR_WORKSHOPS, (user_id,))
+    return render_template("instructors/profile.html", i=instructor, workshops=workshops)
+
+
+@bp.route("/<int:user_id>/edit", methods=["GET", "POST"])
+def edit_instructor(user_id):
+    instructor = _get_instructor_or_404(user_id)
+    form, errors = instructor, {}
+
+    if request.method == "POST":
+        form = {
+            "bio": request.form.get("bio", "").strip(),
+            "expertise": request.form.get("expertise", "").strip(),
+            "qualifications": request.form.get("qualifications", "").strip(),
+        }
+        if not form["bio"]:
+            errors["bio"] = "The public bio cannot be empty."
+        if not form["expertise"]:
+            errors["expertise"] = "Enter an area of expertise, e.g. Pottery."
+        elif len(form["expertise"]) > 100:
+            errors["expertise"] = "At most 100 characters."
+
+        if not errors:
+            execute(q.UPDATE_INSTRUCTOR, {
+                **form,
+                "qualifications": form["qualifications"] or None,  # optional column -> NULL
+                "user_id": user_id,
+            })
+            flash("Profile updated.", "success")
+            return redirect(url_for(".instructor_profile", user_id=user_id))
+
+    return render_template("instructors/edit.html", i=instructor, form=form, errors=errors), 400 if errors else 200
+
+
+@bp.route("/<int:user_id>/dashboard")
+def dashboard(user_id):
+    """Q-02: earnings, bookings, occupancy and rating per workshop, plus totals."""
+    instructor = _get_instructor_or_404(user_id)
+    rows = query(q.INSTRUCTOR_DASHBOARD, {"instructor_id": user_id})
+
+    total_seats = sum(r["total_seats"] for r in rows)
+    review_count = sum(r["review_count"] for r in rows)
+    totals = {
+        "earned": sum((r["earned"] for r in rows), Decimal("0")),
+        "confirmed_bookings": sum(r["confirmed_bookings"] for r in rows),
+        "session_count": sum(r["session_count"] for r in rows),
+        "occupancy_pct": round(100 * sum(r["taken_seats"] for r in rows) / total_seats, 1) if total_seats else None,
+        # weighted by the number of reviews of each workshop
+        "avg_rating": round(sum(r["avg_rating"] * r["review_count"] for r in rows if r["avg_rating"]) / review_count, 2)
+        if review_count else None,
+        "review_count": review_count,
+    }
+    return render_template("instructors/dashboard.html", i=instructor, rows=rows, totals=totals)

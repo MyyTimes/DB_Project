@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}Schedule a session{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Schedule a session</h1>
+<p class="text-body-secondary">
+    A session is one group of a workshop. Pick the weekdays and the date range; one lesson is created for
+    every matching day. For a one-day workshop use the same start and end date.
+</p>
+
+<form method="post" class="col-lg-8" novalidate>
+    <div class="row g-3">
+        <div class="col-md-7">
+            <label class="form-label" for="workshop_id">Workshop</label>
+            <select class="form-select {{ error_class(errors, 'workshop_id') }}" id="workshop_id" name="workshop_id" required>
+                <option value="">Choose…</option>
+                {% for w in workshops %}
+                <option value="{{ w.workshop_id }}" {{ 'selected' if form.get('workshop_id') == w.workshop_id|string }}>
+                    {{ w.title }} — {{ w.instructor_name }} ({{ w.duration_minutes }} min)
+                </option>
+                {% endfor %}
+            </select>
+            {{ field_error(errors, 'workshop_id') }}
+        </div>
+        <div class="col-md-5">
+            <label class="form-label" for="location_id">Location</label>
+            <select class="form-select {{ error_class(errors, 'location_id') }}" id="location_id" name="location_id" required>
+                <option value="">Choose…</option>
+                {% for l in locations %}
+                <option value="{{ l.location_id }}" {{ 'selected' if form.get('location_id') == l.location_id|string }}>
+                    {{ l.city }} · {{ l.venue_name }} ({{ l.district }})
+                </option>
+                {% endfor %}
+            </select>
+            {{ field_error(errors, 'location_id') }}
+        </div>
+
+        <div class="col-md-8">
+            <label class="form-label" for="group_name">Group name</label>
+            <input class="form-control {{ error_class(errors, 'group_name') }}" id="group_name" name="group_name"
+                   maxlength="50" placeholder="Tue–Thu evening group" value="{{ form.get('group_name', '') }}" required>
+            {{ field_error(errors, 'group_name') }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="capacity">Capacity</label>
+            <input class="form-control {{ error_class(errors, 'capacity') }}" id="capacity" name="capacity"
+                   type="number" min="1" max="500" value="{{ form.get('capacity', '') }}" required>
+            {{ field_error(errors, 'capacity') }}
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label" for="start_date">First day</label>
+            <input class="form-control {{ error_class(errors, 'start_date') }}" id="start_date" name="start_date"
+                   type="date" value="{{ form.get('start_date', '') }}" required>
+            {{ field_error(errors, 'start_date') }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="end_date">Last day</label>
+            <input class="form-control {{ error_class(errors, 'end_date') }}" id="end_date" name="end_date"
+                   type="date" value="{{ form.get('end_date', '') }}" required>
+            {{ field_error(errors, 'end_date') }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="start_time">Lesson starts at (Turkey time)</label>
+            <input class="form-control {{ error_class(errors, 'start_time') }}" id="start_time" name="start_time"
+                   type="time" value="{{ form.get('start_time', '') }}" required>
+            {{ field_error(errors, 'start_time') }}
+        </div>
+
+        <div class="col-12">
+            <span class="form-label d-block">Weekdays</span>
+            {% set chosen = form.getlist('weekdays') if form.getlist else [] %}
+            {% for value, label in weekdays %}
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" id="wd{{ value }}" name="weekdays" value="{{ value }}"
+                       {{ 'checked' if value|string in chosen }}>
+                <label class="form-check-label" for="wd{{ value }}">{{ label }}</label>
+            </div>
+            {% endfor %}
+            {{ field_error(errors, 'weekdays') }}
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button class="btn btn-primary" type="submit">Create session</button>
+        <a class="btn btn-link" href="{{ url_for('sessions.list_sessions') }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

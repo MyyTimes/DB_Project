@@ -15,8 +15,14 @@
                 {% if has_endpoint('workshops.list_workshops') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('workshops.list_workshops') }}">Workshops</a></li>
                 {% endif %}
-                {% if g.role in ('INSTRUCTOR', 'ADMIN') and has_endpoint('instructors.dashboard') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('instructors.dashboard') }}">Instructor dashboard</a></li>
+                {% if has_endpoint('sessions.list_sessions') %}
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('sessions.list_sessions') }}">Sessions</a></li>
+                {% endif %}
+                {% if has_endpoint('instructors.list_instructors') %}
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('instructors.list_instructors') }}">Instructors</a></li>
+                {% endif %}
+                {% if has_endpoint('locations.list_locations') %}
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('locations.list_locations') }}">Locations</a></li>
                 {% endif %}
                 {% if g.role == 'ADMIN' and has_endpoint('admin.index') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.index') }}">Admin</a></li>

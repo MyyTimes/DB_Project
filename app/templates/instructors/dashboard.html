@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ i.full_name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('instructors.list_instructors') }}">Instructors</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('instructors.instructor_profile', user_id=i.user_id) }}">{{ i.full_name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+    </ol>
+</nav>
+<h1 class="h3 mb-3">Instructor dashboard</h1>
+
+<div class="row g-3 mb-4">
+    {% for label, value in [
+        ('Earnings', '%.2f TRY'|format(totals.earned)),
+        ('Confirmed bookings', totals.confirmed_bookings),
+        ('Occupancy', ('%.1f %%'|format(totals.occupancy_pct)) if totals.occupancy_pct is not none else '—'),
+        ('Rating', ('%.2f / 5 (%d reviews)'|format(totals.avg_rating, totals.review_count)) if totals.avg_rating is not none else 'no reviews yet'),
+    ] %}
+    <div class="col-6 col-lg-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">{{ label }}</div>
+            <div class="fs-5 fw-semibold">{{ value }}</div>
+        </div></div>
+    </div>
+    {% endfor %}
+</div>
+
+<h2 class="h5">Per workshop</h2>
+{% if rows %}
+<div class="table-responsive">
+<table class="table align-middle table-nowrap">
+    <thead>
+        <tr><th>Workshop</th><th class="text-end">Sessions</th><th class="text-end">Confirmed bookings</th>
+            <th class="text-end">Earnings (TRY)</th><th class="text-end">Seats taken</th><th class="text-end">Occupancy</th>
+            <th class="text-end">Rating</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+        <tr>
+            <td>{{ r.title }}</td>
+            <td class="text-end">{{ r.session_count }}</td>
+            <td class="text-end">{{ r.confirmed_bookings }}</td>
+            <td class="text-end">{{ '%.2f'|format(r.earned) }}</td>
+            <td class="text-end">{{ r.taken_seats }} / {{ r.total_seats }}</td>
+            <td class="text-end">{{ ('%.1f %%'|format(r.occupancy_pct)) if r.occupancy_pct is not none else '—' }}</td>
+            <td class="text-end">{{ ('%.2f (%d)'|format(r.avg_rating, r.review_count)) if r.avg_rating is not none else '—' }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-body-secondary">This instructor has no workshops yet.</p>
+{% endif %}
+{% endblock %}

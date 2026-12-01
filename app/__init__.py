@@ -30,10 +30,12 @@ def _register_blueprints(app):
     # app.register_blueprint(auth_bp, url_prefix="/auth")
     # from .blueprints.admin import bp as admin_bp               # Ömer
     # app.register_blueprint(admin_bp, url_prefix="/admin")
-    # from .blueprints.instructors import bp as instructors_bp   # Muhammed Yusuf
-    # app.register_blueprint(instructors_bp, url_prefix="/instructors")
-    # from .blueprints.sessions import bp as sessions_bp         # Muhammed Yusuf
-    # app.register_blueprint(sessions_bp, url_prefix="/sessions")
+    from .blueprints.instructors import bp as instructors_bp     # Muhammed Yusuf
+    app.register_blueprint(instructors_bp, url_prefix="/instructors")
+    from .blueprints.locations import bp as locations_bp         # Muhammed Yusuf
+    app.register_blueprint(locations_bp, url_prefix="/locations")
+    from .blueprints.sessions import bp as sessions_bp           # Muhammed Yusuf
+    app.register_blueprint(sessions_bp, url_prefix="/sessions")
     # from .blueprints.workshops import bp as workshops_bp       # Eren O.
     # app.register_blueprint(workshops_bp, url_prefix="/workshops")
     # from .blueprints.coupons import bp as coupons_bp           # Eren O.

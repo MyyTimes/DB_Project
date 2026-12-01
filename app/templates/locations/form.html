@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}{{ 'Edit location' if location else 'Add location' }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ 'Edit location' if location else 'Add location' }}</h1>
+
+<form method="post" class="col-lg-6" novalidate>
+    {% for name, label, max_len in [('venue_name', 'Venue name', 100), ('city', 'City', 50),
+                                    ('district', 'District', 50), ('address', 'Address', 255)] %}
+    <div class="mb-3">
+        <label class="form-label" for="{{ name }}">{{ label }}</label>
+        <input class="form-control {{ error_class(errors, name) }}" id="{{ name }}" name="{{ name }}"
+               maxlength="{{ max_len }}" required value="{{ form.get(name, '') }}">
+        {{ field_error(errors, name) }}
+    </div>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-link" href="{{ url_for('locations.list_locations') }}">Cancel</a>
+</form>
+{% endblock %}

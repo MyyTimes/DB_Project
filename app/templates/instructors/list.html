@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Instructors{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Instructors</h1>
+
+{% if instructors %}
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <thead><tr><th>Name</th><th>Expertise</th><th class="text-end">Workshops</th><th>Instructor since</th><th></th></tr></thead>
+    <tbody>
+    {% for i in instructors %}
+        <tr>
+            <td><a href="{{ url_for('instructors.instructor_profile', user_id=i.user_id) }}">{{ i.full_name }}</a></td>
+            <td>{{ i.expertise }}</td>
+            <td class="text-end">{{ i.workshop_count }}</td>
+            <td>{{ i.approved_at.strftime('%d.%m.%Y') }}</td>
+            <td class="text-end">
+                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('instructors.dashboard', user_id=i.user_id) }}">Dashboard</a>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-body-secondary">No instructors yet.</p>
+{% endif %}
+{% endblock %}

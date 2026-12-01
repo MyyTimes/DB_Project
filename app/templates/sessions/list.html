@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "partials/_pagination.html" import pagination %}
+{% block title %}Sessions{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Sessions</h1>
+    <a class="btn btn-primary" href="{{ url_for('sessions.create_session') }}">Schedule a session</a>
+</div>
+
+<form class="row g-2 mb-3" method="get">
+    <div class="col-auto">
+        <select class="form-select" name="when" aria-label="Time">
+            {% for value, label in [('upcoming', 'Upcoming and running'), ('past', 'Finished'), ('all', 'All')] %}
+            <option value="{{ value }}" {{ 'selected' if value == when }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <select class="form-select" name="city" aria-label="City">
+            <option value="">All cities</option>
+            {% for c in cities %}
+            <option value="{{ c }}" {{ 'selected' if c == city }}>{{ c }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Filter</button></div>
+</form>
+
+{% if sessions %}
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <thead>
+        <tr><th>Workshop</th><th>Group</th><th>Location</th><th>Dates</th>
+            <th class="text-end">Lessons</th><th class="text-end">Seats left</th><th>State</th></tr>
+    </thead>
+    <tbody>
+    {% for s in sessions %}
+        <tr>
+            <td><a href="{{ url_for('sessions.session_detail', session_id=s.session_id) }}">{{ s.workshop_title }}</a></td>
+            <td>{{ s.group_name }}</td>
+            <td>{{ s.venue_name }}, {{ s.city }}</td>
+            <td class="text-nowrap small">
+                {% if s.first_local %}
+                {{ s.first_local.strftime('%d.%m.%Y') }}{% if s.meeting_count > 1 %} – {{ s.last_local.strftime('%d.%m.%Y') }}{% endif %}
+                {% else %}—{% endif %}
+            </td>
+            <td class="text-end">{{ s.meeting_count }}</td>
+            <td class="text-end">{{ s.remaining_capacity }} / {{ s.capacity }}</td>
+            <td>
+                {% set badge = {'UPCOMING': 'primary', 'IN PROGRESS': 'success', 'FINISHED': 'secondary'}[s.state] %}
+                <span class="badge text-bg-{{ badge }}">{{ s.state|title }}</span>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{{ pagination(page, has_next, 'sessions.list_sessions', request.args) }}
+{% else %}
+<p class="text-body-secondary">No sessions match these filters.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,114 @@
+"""Raw SQL for the instructors table and the Q-02 instructor dashboard (owner: Muhammed Yusuf Yıldız).
+
+Instructor rows are created by the admin's application approval (Ömer's flow);
+this blueprint reads and updates them.
+"""
+
+# ---------- Read ----------
+
+LIST_INSTRUCTORS = """
+    SELECT i.user_id, u.full_name, i.expertise, i.approved_at,
+           COUNT(w.workshop_id) AS workshop_count
+    FROM instructors i
+    JOIN users u ON u.user_id = i.user_id
+    LEFT JOIN workshops w ON w.instructor_id = i.user_id AND w.is_deleted = FALSE
+    WHERE u.is_deleted = FALSE AND u.is_banned = FALSE
+    GROUP BY i.user_id, u.user_id
+    ORDER BY u.full_name
+"""
+
+GET_INSTRUCTOR = """
+    SELECT i.user_id, i.bio, i.expertise, i.qualifications, i.approved_at,
+           u.full_name, u.email
+    FROM instructors i
+    JOIN users u ON u.user_id = i.user_id
+    WHERE i.user_id = %s AND u.is_deleted = FALSE
+"""
+
+# The instructor's workshops with the next upcoming lesson (nested subquery per workshop).
+LIST_INSTRUCTOR_WORKSHOPS = """
+    SELECT w.workshop_id, w.title, w.price, w.duration_minutes,
+           (SELECT MIN(m.start_time)
+            FROM sessions s
+            JOIN session_meetings m ON m.session_id = s.session_id
+            WHERE s.workshop_id = w.workshop_id
+              AND m.start_time > NOW()) AT TIME ZONE 'Europe/Istanbul' AS next_lesson_local
+    FROM workshops w
+    WHERE w.instructor_id = %s AND w.is_deleted = FALSE
+    ORDER BY w.title
+"""
+
+# ---------- Update ----------
+
+UPDATE_INSTRUCTOR = """
+    UPDATE instructors
+    SET bio            = %(bio)s,
+        expertise      = %(expertise)s,
+        qualifications = %(qualifications)s
+    WHERE user_id = %(user_id)s
+"""
+
+# ---------- Q-02: instructor dashboard ----------
+# One row per workshop of the instructor: earnings, confirmed bookings, occupancy and rating.
+# Every measure is aggregated in its own CTE and joined on workshop_id afterwards. Joining
+# bookings, payments and reviews in one query would multiply rows (join fan-out) and inflate SUMs.
+INSTRUCTOR_DASHBOARD = """
+    WITH my_workshops AS (
+        SELECT workshop_id, title, price
+        FROM workshops
+        WHERE instructor_id = %(instructor_id)s AND is_deleted = FALSE
+    ),
+    seat_stats AS (
+        SELECT s.workshop_id,
+               COUNT(*)                                AS session_count,
+               SUM(s.capacity)                         AS total_seats,
+               SUM(s.capacity - s.remaining_capacity)  AS taken_seats
+        FROM sessions s
+        WHERE s.workshop_id IN (SELECT workshop_id FROM my_workshops)
+        GROUP BY s.workshop_id
+    ),
+    booking_stats AS (
+        SELECT s.workshop_id, COUNT(*) AS confirmed_bookings
+        FROM sessions s
+        JOIN bookings b ON b.session_id = s.session_id
+        WHERE s.workshop_id IN (SELECT workshop_id FROM my_workshops)
+          AND b.status = 'CONFIRMED'
+        GROUP BY s.workshop_id
+    ),
+    earnings AS (
+        SELECT s.workshop_id, SUM(p.amount) AS earned
+        FROM sessions s
+        JOIN bookings b ON b.session_id = s.session_id
+        JOIN payments p ON p.booking_id = b.booking_id
+        WHERE s.workshop_id IN (SELECT workshop_id FROM my_workshops)
+          AND p.status = 'APPROVED'
+        GROUP BY s.workshop_id
+    ),
+    ratings AS (
+        SELECT s.workshop_id,
+               ROUND(AVG(r.rating), 2) AS avg_rating,
+               COUNT(*)                AS review_count
+        FROM sessions s
+        JOIN bookings b ON b.session_id = s.session_id
+        JOIN reviews r  ON r.booking_id = b.booking_id
+        WHERE s.workshop_id IN (SELECT workshop_id FROM my_workshops)
+        GROUP BY s.workshop_id
+    )
+    SELECT w.workshop_id, w.title, w.price,
+           COALESCE(ss.session_count, 0)      AS session_count,
+           COALESCE(bs.confirmed_bookings, 0) AS confirmed_bookings,
+           COALESCE(e.earned, 0)              AS earned,
+           COALESCE(ss.taken_seats, 0)        AS taken_seats,
+           COALESCE(ss.total_seats, 0)        AS total_seats,
+           CASE WHEN ss.total_seats > 0
+                THEN ROUND(100.0 * ss.taken_seats / ss.total_seats, 1)
+           END                                AS occupancy_pct,
+           r.avg_rating,
+           COALESCE(r.review_count, 0)        AS review_count
+    FROM my_workshops w
+    LEFT JOIN seat_stats    ss ON ss.workshop_id = w.workshop_id
+    LEFT JOIN booking_stats bs ON bs.workshop_id = w.workshop_id
+    LEFT JOIN earnings      e  ON e.workshop_id  = w.workshop_id
+    LEFT JOIN ratings       r  ON r.workshop_id  = w.workshop_id
+    ORDER BY earned DESC, w.title
+"""

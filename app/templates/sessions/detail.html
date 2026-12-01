@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ s.workshop_title }} · {{ s.group_name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.list_sessions') }}">Sessions</a></li>
+        <li class="breadcrumb-item active" aria-current="page">#{{ s.session_id }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">{{ s.workshop_title }}</h1>
+        <p class="text-body-secondary mb-0">
+            {{ s.group_name }} · Instructor:
+            {% if has_endpoint('instructors.instructor_profile') %}
+            <a href="{{ url_for('instructors.instructor_profile', user_id=s.instructor_id) }}">{{ s.instructor_name }}</a>
+            {% else %}{{ s.instructor_name }}{% endif %}
+        </p>
+    </div>
+    <div class="text-nowrap">
+        <a class="btn btn-outline-primary" href="{{ url_for('sessions.edit_session', session_id=s.session_id) }}">Edit</a>
+        <form class="d-inline" method="post" action="{{ url_for('sessions.delete_session', session_id=s.session_id) }}"
+              data-confirm="Delete this session and all {{ meetings|length }} lessons?">
+            <button class="btn btn-outline-danger" type="submit">Delete</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">Location</div>
+            <div class="fw-semibold">{{ s.venue_name }}</div>
+            <div class="small">{{ s.address }}, {{ s.district }} / {{ s.city }}</div>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">Seats</div>
+            <div class="fw-semibold">{{ s.remaining_capacity }} left of {{ s.capacity }}</div>
+            <div class="progress mt-2" role="progressbar" aria-label="Seats taken"
+                 aria-valuenow="{{ s.capacity - s.remaining_capacity }}" aria-valuemin="0" aria-valuemax="{{ s.capacity }}">
+                <div class="progress-bar" style="width: {{ ((s.capacity - s.remaining_capacity) * 100 / s.capacity)|round }}%"></div>
+            </div>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">Lessons</div>
+            <div class="fw-semibold">{{ meetings|length }} × {{ s.duration_minutes }} min</div>
+            <div class="small">Price for the whole group: {{ s.price }} TRY</div>
+        </div></div>
+    </div>
+</div>
+
+<h2 class="h5">Lesson calendar <span class="text-body-secondary small">(Turkey time)</span></h2>
+{% if meetings %}
+<table class="table table-sm align-middle">
+    <thead><tr><th>#</th><th>Day</th><th>Date</th><th>Time</th><th></th></tr></thead>
+    <tbody>
+    {% for m in meetings %}
+        <tr class="{{ 'text-body-secondary' if m.is_past }}">
+            <td>{{ loop.index }}</td>
+            <td>{{ m.start_local.strftime('%a') }}</td>
+            <td>{{ m.start_local.strftime('%d.%m.%Y') }}</td>
+            <td>{{ m.start_local.strftime('%H:%M') }} – {{ m.end_local.strftime('%H:%M') }}</td>
+            <td>{% if m.is_past %}<span class="badge text-bg-light">done</span>{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="text-body-secondary">This session has no lessons.</p>
+{% endif %}
+{% endblock %}

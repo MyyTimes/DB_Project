@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}Edit session{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Edit session</h1>
+<p class="text-body-secondary">{{ s.workshop_title }} · {{ s.capacity - s.remaining_capacity }} seats taken.
+    The lesson calendar is fixed once the session is created.</p>
+
+<form method="post" class="col-lg-6" novalidate>
+    <div class="mb-3">
+        <label class="form-label" for="group_name">Group name</label>
+        <input class="form-control {{ error_class(errors, 'group_name') }}" id="group_name" name="group_name"
+               maxlength="50" value="{{ form.get('group_name', '') }}" required>
+        {{ field_error(errors, 'group_name') }}
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="location_id">Location</label>
+        <select class="form-select {{ error_class(errors, 'location_id') }}" id="location_id" name="location_id" required>
+            {% for l in locations %}
+            <option value="{{ l.location_id }}" {{ 'selected' if form.get('location_id')|string == l.location_id|string }}>
+                {{ l.city }} · {{ l.venue_name }} ({{ l.district }})
+            </option>
+            {% endfor %}
+        </select>
+        {{ field_error(errors, 'location_id') }}
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="capacity">Capacity</label>
+        <input class="form-control {{ error_class(errors, 'capacity') }}" id="capacity" name="capacity"
+               type="number" min="1" max="500" value="{{ form.get('capacity', '') }}" required>
+        {{ field_error(errors, 'capacity') }}
+    </div>
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-link" href="{{ url_for('sessions.session_detail', session_id=s.session_id) }}">Cancel</a>
+</form>
+{% endblock %}

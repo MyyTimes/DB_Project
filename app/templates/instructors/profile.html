@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ i.full_name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('instructors.list_instructors') }}">Instructors</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ i.full_name }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">{{ i.full_name }}</h1>
+        <p class="text-body-secondary mb-0">{{ i.expertise }} · instructor since {{ i.approved_at.strftime('%d.%m.%Y') }}</p>
+    </div>
+    <div class="text-nowrap">
+        <a class="btn btn-outline-secondary" href="{{ url_for('instructors.dashboard', user_id=i.user_id) }}">Dashboard</a>
+        <a class="btn btn-outline-primary" href="{{ url_for('instructors.edit_instructor', user_id=i.user_id) }}">Edit profile</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <h2 class="h6 text-body-secondary">About</h2>
+        <p style="white-space: pre-line">{{ i.bio }}</p>
+        {% if i.qualifications %}
+        <h2 class="h6 text-body-secondary">Qualifications</h2>
+        <p style="white-space: pre-line">{{ i.qualifications }}</p>
+        {% endif %}
+    </div>
+    <div class="col-lg-7">
+        <h2 class="h6 text-body-secondary">Workshops</h2>
+        {% if workshops %}
+        <div class="list-group">
+            {% for w in workshops %}
+            <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                <div>
+                    <div class="fw-semibold">{{ w.title }}</div>
+                    <div class="small text-body-secondary">
+                        {{ w.duration_minutes }} min · {{ w.price }} TRY ·
+                        {% if w.next_lesson_local %}next lesson {{ w.next_lesson_local.strftime('%d.%m.%Y %H:%M') }}
+                        {% else %}no upcoming lessons{% endif %}
+                    </div>
+                </div>
+                <a class="btn btn-sm btn-outline-primary text-nowrap"
+                   href="{{ url_for('sessions.create_session', workshop_id=w.workshop_id) }}">Add session</a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-body-secondary">No workshops yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
