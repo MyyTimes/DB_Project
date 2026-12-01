@@ -1,0 +1,45 @@
+# FaberSQL local stack: PostgreSQL 16 + Flask.
+#   docker compose up -d db        -> only the database (run Flask from your venv)
+#   docker compose up -d           -> database + Flask on http://localhost:5000
+#   docker compose down -v         -> stop and DELETE the database volume (schema is rebuilt on next up)
+
+services:
+  db:
+    image: postgres:16
+    container_name: fabersql-db
+    env_file: .env
+    environment:
+      TZ: UTC
+      PGTZ: UTC
+    command: ["postgres", "-c", "timezone=UTC"]
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Every file in db/init runs once, in name order, the first time the volume is created.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h 127.0.0.1: TCP only opens after the init scripts finish, so "healthy" means the schema is ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    container_name: fabersql-web
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      FLASK_RUN_HOST: 0.0.0.0
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app   # live code reload while developing
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

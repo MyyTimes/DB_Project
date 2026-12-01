@@ -21,7 +21,38 @@ BBF 302E Database Systems, Fall 2026. Flask + PostgreSQL 16, raw SQL only.
 6. Flask connects as `fabersql_app`; DDL runs as `fabersql_owner`
 
 ## Run it
-(will be added: docker compose, venv, reset_db, flask run etc.)
+
+Requirements: Docker Desktop, Python 3.12.
+
+```powershell
+Copy-Item .env.example .env          # then change the passwords in .env
+docker compose up -d db              # PostgreSQL 16 on localhost:5432, schema from db/init
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python main.py                       # http://127.0.0.1:5000  ·  DB check: /health
+```
+
+Or run Flask in Docker too: `docker compose up -d` (web on http://localhost:5000).
+
+Rebuild the database from scratch (deletes all data): `docker compose down -v` then `docker compose up -d db`.
+The files in `db/init` only run when the volume is created, so do this after changing a table file.
+
+## Project structure
+
+```
+db/init/          SQL run by Postgres on first start, in name order (one file per table, owner in the header)
+db/seed/          seed.py, sample data (to be added)
+app/__init__.py   create_app(): config, blueprints, error pages
+app/database.py   query() / execute() / transaction() — the only way to talk to the DB (raw SQL, %s params)
+app/blueprints/   one package per feature: __init__.py (bp), routes.py, queries.py (SQL strings)
+app/templates/    base.html, partials/, errors/, <blueprint>/
+app/static/       css/, js/, img/, vendor/
+```
+
+Adding your part: create `db/init/NN_<table>.sql`, create `app/blueprints/<name>/`
+(copy `main/` as a template), uncomment its line in `_register_blueprints` in `app/__init__.py`,
+put its templates in `app/templates/<name>/`.
 
 ## Work plan
 (will be added)

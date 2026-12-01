@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="py-5 text-center">
+    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="72" height="72" class="mb-3">
+    <h1 class="fw-bold">Find your next hobby workshop</h1>
+    <p class="lead text-body-secondary col-lg-7 mx-auto">
+        Pottery, cooking, music, photography and more — book a seat in a one-day workshop
+        or a multi-week course near you.
+    </p>
+    {% if has_endpoint('workshops.list_workshops') %}
+    <a class="btn btn-primary btn-lg" href="{{ url_for('workshops.list_workshops') }}">Browse workshops</a>
+    {% endif %}
+</section>
+{% endblock %}

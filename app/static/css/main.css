@@ -1,0 +1,39 @@
+/* FaberSQL custom styles. Bootstrap does most of the work; keep this file small. */
+
+:root {
+    --faber-accent: #c2410c;       /* terracotta, pottery-ish */
+    --faber-accent-soft: #fff1e8;
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+/* Workshop cards (list / search pages) */
+.workshop-card .card-img-top {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: var(--faber-accent-soft);
+}
+
+.workshop-card .price {
+    font-weight: 600;
+    color: var(--faber-accent);
+}
+
+/* Rating stars: <span class="rating" style="--rating: 4.3"></span> */
+.rating::before {
+    --percent: calc(var(--rating, 0) / 5 * 100%);
+    content: "★★★★★";
+    background: linear-gradient(90deg, #f59e0b var(--percent), #d1d5db var(--percent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Tables with many columns (admin / dashboard) */
+.table-nowrap td,
+.table-nowrap th {
+    white-space: nowrap;
+}

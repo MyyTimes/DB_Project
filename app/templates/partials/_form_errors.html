@@ -1,0 +1,19 @@
+{#
+  Field-level validation messages.
+
+  In the view:   errors = {"capacity": "Capacity must be at least 1."}
+                 return render_template("sessions/form.html", errors=errors, form=request.form), 400
+  In the form:   {% from "partials/_form_errors.html" import field_error, error_class %}
+                 <input name="capacity" class="form-control {{ error_class(errors, 'capacity') }}"
+                        value="{{ form.capacity }}">
+                 {{ field_error(errors, 'capacity') }}
+#}
+{% macro error_class(errors, field) -%}
+{{ 'is-invalid' if errors and errors.get(field) }}
+{%- endmacro %}
+
+{% macro field_error(errors, field) %}
+{% if errors and errors.get(field) %}
+<div class="invalid-feedback d-block">{{ errors[field] }}</div>
+{% endif %}
+{% endmacro %}

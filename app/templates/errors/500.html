@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Error{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+    {% if db_down %}
+    <h1 class="display-5">503</h1>
+    <p class="lead">The database is not reachable right now. Please try again in a moment.</p>
+    {% else %}
+    <h1 class="display-5">500</h1>
+    <p class="lead">Something went wrong on our side. No changes were saved.</p>
+    {% endif %}
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">Back to home</a>
+</div>
+{% endblock %}

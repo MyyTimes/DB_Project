@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FaberSQL">
+  <!-- a simple pot: workshop + database cylinder -->
+  <ellipse cx="32" cy="14" rx="20" ry="6" fill="#c2410c"/>
+  <path d="M12 14v30c0 3.3 9 6 20 6s20-2.7 20-6V14c0 3.3-9 6-20 6s-20-2.7-20-6z" fill="#ea580c"/>
+  <path d="M12 29c0 3.3 9 6 20 6s20-2.7 20-6" fill="none" stroke="#fff1e8" stroke-width="2.5"/>
+  <ellipse cx="32" cy="14" rx="14" ry="3.5" fill="#7c2d12"/>
+</svg>

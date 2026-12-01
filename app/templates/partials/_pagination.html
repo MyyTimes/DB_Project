@@ -1,0 +1,22 @@
+{#
+  {% from "partials/_pagination.html" import pagination %}
+  {{ pagination(page, has_next, 'workshops.list_workshops', request.args) }}
+
+  page: current page (1-based); has_next: True if the query returned PAGE_SIZE + 1 rows.
+#}
+{% macro pagination(page, has_next, endpoint, args) %}
+{% set params = args.to_dict() if args else {} %}
+<nav aria-label="Pages">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {{ 'disabled' if page <= 1 }}">
+            {% set _ = params.update({'page': page - 1}) %}
+            <a class="page-link" href="{{ url_for(endpoint, **params) }}">Previous</a>
+        </li>
+        <li class="page-item active" aria-current="page"><span class="page-link">{{ page }}</span></li>
+        <li class="page-item {{ 'disabled' if not has_next }}">
+            {% set _ = params.update({'page': page + 1}) %}
+            <a class="page-link" href="{{ url_for(endpoint, **params) }}">Next</a>
+        </li>
+    </ul>
+</nav>
+{% endmacro %}
