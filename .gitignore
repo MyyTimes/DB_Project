@@ -218,3 +218,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------- FaberSQL additions ----------
+# Secrets: real passwords live only in .env, which is never committed.
+# .env.example (no real values) IS committed; this pattern doesn't match it.
+.env
+
+# Local Python virtual environment
+.venv/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local database data, logs and scratch output
+pgdata/
+*.log
+*.tmp
