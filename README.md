@@ -7,10 +7,10 @@ BBF 302E Database Systems, Fall 2026. Flask + PostgreSQL 16, raw SQL only.
 | Member | GitHub | Tables | Shared job |
 |---|---|---|---|
 | Eren Kadir Çevik (leader) | @erenkadircevik | bookings, payments, certificates | Repo, integration, submission |
-| Muhammed Yusuf Yıldız| @myytimes | instructors, locations, sessions, session_meetings | Flask platform |
-| Eren Oğuz | @erenogz| workshops, workshop_media, coupons | UI and search |
-| Eray Sezgin Sarıdağ| @… | categories, waitlist_entries, reviews | Scheduling, constraint tests |
-| Ömer Faruk Kaya | @… | users, instructor_applications, audit_logs | Database build and seed |
+| Muhammed Yusuf Yıldız | @myytimes | instructors, locations, sessions, session_meetings | Flask platform |
+| Eren Oğuz | @erenogz | workshops, workshop_media, coupons | UI and search |
+| Eray Sezgin Sarıdağ | @… | categories, waitlist_entries, reviews | Scheduling, constraint tests |
+| Ömer Faruk Kaya | @solomer | users, instructor_applications, audit_logs | Database build and seed |
 
 ## Decisions
 1. PostgreSQL 16 in Docker (container `fabersql-db`)
@@ -25,24 +25,28 @@ BBF 302E Database Systems, Fall 2026. Flask + PostgreSQL 16, raw SQL only.
 Requirements: Docker Desktop, Python 3.12.
 
 ```powershell
-Copy-Item .env.example .env          # then change the passwords in .env
+Copy-Item .env.example .env          # then change the passwords in .env (ensure OWNER_DATABASE_URL is set)
 docker compose up -d db              # PostgreSQL 16 on localhost:5432, schema from db/init
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python scripts/reset_db.py --seed --small   # rebuild schema & seed (~10% rows); omit --small for full seed
 python main.py                       # http://127.0.0.1:5000  ·  DB check: /health
 ```
 
 Or run Flask in Docker too: `docker compose up -d` (web on http://localhost:5000).
 
-Rebuild the database from scratch (deletes all data): `docker compose down -v` then `docker compose up -d db`.
-The files in `db/init` only run when the volume is created, so do this after changing a table file.
+### Rebuild & Seed the Database
+
+- **Fast rebuild (recommended):** `python scripts/reset_db.py --seed --small` drops and recreates the `public` schema in FK order, skips empty `.sql` files, and runs the seed pipeline (omit `--small` for the full dataset).
+- **Full container reset (deletes volume):** `docker compose down -v` then `docker compose up -d db`. The files in `db/init` only run automatically when the volume is first created.
 
 ## Project structure
 
 ```
 db/init/          SQL run by Postgres on first start, in name order (one file per table, owner in the header)
-db/seed/          seed.py, sample data (to be added)
+scripts/          reset_db.py — rebuilds schema from db/init/ and optionally runs seed
+seed/             seed.py (orchestrator) and per-domain seed modules (e.g. seed_users.py)
 app/__init__.py   create_app(): config, blueprints, error pages
 app/database.py   query() / execute() / transaction() — the only way to talk to the DB (raw SQL, %s params)
 app/blueprints/   one package per feature: __init__.py (bp), routes.py, queries.py (SQL strings)
