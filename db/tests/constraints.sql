@@ -36,3 +36,91 @@ BEGIN;
 UPDATE reviews SET rating = 6 WHERE review_id = (SELECT MIN(review_id) FROM reviews);
 ROLLBACK;
 
+-- ===== workshops / workshop_media / coupons (Eren) =====
+
+-- Rule: a percent discount cannot exceed 100
+-- Expected: violates check constraint "chk_coupons_percent"
+BEGIN;
+INSERT INTO coupons (workshop_id, code, discount_type, discount_value, usage_limit, valid_until)
+SELECT MIN(workshop_id), 'TEST150', 'PERCENT', 150, 10, NOW() + INTERVAL '1 day' FROM workshops;
+ROLLBACK;
+
+-- Rule: coupon codes are unique across the whole table
+-- Expected: duplicate key value violates unique constraint "uq_coupons_code"
+BEGIN;
+INSERT INTO coupons (workshop_id, code, discount_type, discount_value, usage_limit, valid_until)
+SELECT workshop_id, code, 'FIXED', 10, 10, NOW() + INTERVAL '1 day' FROM coupons LIMIT 1;
+ROLLBACK;
+
+-- Rule: a coupon cannot be used more than its limit
+-- Expected: violates check constraint "chk_coupons_used"
+BEGIN;
+UPDATE coupons SET used_count = usage_limit + 1 WHERE coupon_id = (SELECT MIN(coupon_id) FROM coupons);
+ROLLBACK;
+
+-- Rule: price can't be negative
+-- Expected: violates check constraint "chk_workshops_price"
+BEGIN;
+UPDATE workshops SET price = -1 WHERE workshop_id = (SELECT MIN(workshop_id) FROM workshops);
+ROLLBACK;
+
+-- Rule: only one thumbnail per workshop
+-- Expected: duplicate key value violates unique constraint "uq_media_one_thumbnail"
+BEGIN;
+INSERT INTO workshop_media (workshop_id, media_url, media_type, is_thumbnail)
+SELECT workshop_id, 'https://example.com/x.jpg', 'IMAGE', TRUE
+FROM workshop_media WHERE is_thumbnail LIMIT 1;
+ROLLBACK;
+
+-- ===== instructors / locations / sessions / session_meetings (Muhammed Yusuf) =====
+
+-- Rule: A user can have only one instructor profile (user_id is the primary key)
+-- Expected: Duplicate key value violates unique constraint "pk_instructors"
+BEGIN;
+INSERT INTO instructors (user_id, bio, expertise)
+SELECT user_id, 'second profile', 'Pottery' FROM instructors ORDER BY user_id LIMIT 1;
+ROLLBACK;
+
+-- Rule: An instructor profile must belong to an existing user
+-- Expected: Violates foreign key constraint "fk_instructors_user"
+BEGIN;
+INSERT INTO instructors (user_id, bio, expertise) VALUES (999999, 'ghost', 'Pottery');
+ROLLBACK;
+
+-- Rule: The same venue cannot be entered twice at the same address
+-- Expected: Duplicate key value violates unique constraint "uq_locations_venue_address"
+BEGIN;
+INSERT INTO locations (venue_name, city, district, address)
+SELECT venue_name, city, district, address FROM locations ORDER BY location_id LIMIT 1;
+ROLLBACK;
+
+-- Rule: A venue that hosts sessions cannot be deleted
+-- Expected: Violates foreign key constraint "fk_sessions_location"
+BEGIN;
+DELETE FROM locations WHERE location_id = (SELECT location_id FROM sessions ORDER BY session_id LIMIT 1);
+ROLLBACK;
+
+-- Rule: A session has at least one seat
+-- Expected: Violates check constraint "ck_sessions_capacity"
+BEGIN;
+UPDATE sessions SET capacity = 0, remaining_capacity = 0 WHERE session_id = (SELECT MIN(session_id) FROM sessions);
+ROLLBACK;
+
+-- Rule: Remaining seats are between 0 and the capacity (no overbooking)
+-- Expected: Violates check constraint "ck_sessions_remaining"
+BEGIN;
+UPDATE sessions SET remaining_capacity = capacity + 1 WHERE session_id = (SELECT MIN(session_id) FROM sessions);
+ROLLBACK;
+
+-- Rule: A lesson ends after it starts
+-- Expected: Violates check constraint "ck_session_meetings_time"
+BEGIN;
+UPDATE session_meetings SET end_time = start_time WHERE meeting_id = (SELECT MIN(meeting_id) FROM session_meetings);
+ROLLBACK;
+
+-- Rule: One session cannot have two lessons starting at the same time
+-- Expected: Duplicate key value violates unique constraint "uq_session_meetings_start"
+BEGIN;
+INSERT INTO session_meetings (session_id, start_time, end_time)
+SELECT session_id, start_time, end_time FROM session_meetings ORDER BY meeting_id LIMIT 1;
+ROLLBACK;
