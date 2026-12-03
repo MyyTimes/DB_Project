@@ -1,0 +1,56 @@
+-- tests/consistency.sql (Ömer Faruk Kaya) · Post-seed data consistency checks
+-- Every check should return 0 violations on a valid database.
+-- Run: docker exec -i fabersql-db psql -U fabersql_owner -d fabersql < db/tests/consistency.sql
+
+SELECT 'instructors_without_instructor_role' AS check_name, COUNT(*) AS violations
+FROM instructors i
+JOIN users u ON u.user_id = i.user_id
+WHERE u.role <> 'INSTRUCTOR'
+
+UNION ALL
+SELECT 'instructor_role_without_profile', COUNT(*)
+FROM users u
+LEFT JOIN instructors i ON i.user_id = u.user_id
+WHERE u.role = 'INSTRUCTOR' AND u.is_deleted = FALSE AND i.user_id IS NULL
+
+UNION ALL
+SELECT 'multiple_pending_applications_per_user', COUNT(*)
+FROM (
+    SELECT user_id
+    FROM instructor_applications
+    WHERE status = 'PENDING'
+    GROUP BY user_id
+    HAVING COUNT(*) > 1
+) t
+
+UNION ALL
+SELECT 'reviewed_application_missing_reviewer_or_time', COUNT(*)
+FROM instructor_applications
+WHERE status <> 'PENDING' AND (reviewed_by IS NULL OR reviewed_at IS NULL)
+
+UNION ALL
+SELECT 'sessions_remaining_capacity_mismatch', COUNT(*)
+FROM sessions s
+WHERE s.remaining_capacity < 0 OR s.remaining_capacity > s.capacity
+
+UNION ALL
+SELECT 'attended_booking_not_confirmed', COUNT(*)
+FROM bookings
+WHERE is_attended = TRUE AND status <> 'CONFIRMED'
+
+UNION ALL
+SELECT 'review_for_unattended_or_unconfirmed_booking', COUNT(*)
+FROM reviews r
+JOIN bookings b ON b.booking_id = r.booking_id
+WHERE b.status <> 'CONFIRMED' OR b.is_attended = FALSE
+
+UNION ALL
+SELECT 'certificate_for_unattended_or_unconfirmed_booking', COUNT(*)
+FROM certificates c
+JOIN bookings b ON b.booking_id = c.booking_id
+WHERE b.status <> 'CONFIRMED' OR b.is_attended = FALSE
+
+UNION ALL
+SELECT 'coupon_used_count_exceeds_limit', COUNT(*)
+FROM coupons
+WHERE used_count > usage_limit;
