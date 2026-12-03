@@ -36,10 +36,10 @@ def _register_blueprints(app):
     app.register_blueprint(locations_bp, url_prefix="/locations")
     from .blueprints.sessions import bp as sessions_bp           # Muhammed Yusuf
     app.register_blueprint(sessions_bp, url_prefix="/sessions")
-    # from .blueprints.workshops import bp as workshops_bp       # Eren O.
-    # app.register_blueprint(workshops_bp, url_prefix="/workshops")
-    # from .blueprints.coupons import bp as coupons_bp           # Eren O.
-    # app.register_blueprint(coupons_bp, url_prefix="/coupons")
+    from .blueprints.workshops import bp as workshops_bp       # Eren O.
+    app.register_blueprint(workshops_bp, url_prefix="/workshops")
+    from .blueprints.coupons import bp as coupons_bp           # Eren O.
+    app.register_blueprint(coupons_bp, url_prefix="/coupons")
     # from .blueprints.categories import bp as categories_bp     # Eray
     # app.register_blueprint(categories_bp, url_prefix="/categories")
     # from .blueprints.waitlist import bp as waitlist_bp         # Eray

@@ -1,0 +1,19 @@
+{# app/templates/search/list.html (Eren) #}
+{% extends "base.html" %}
+{% from "_macros.html" import pager with context %}
+{% block title %}Workshops{% endblock %}
+{% block content %}
+<h1 class="h3">Workshops</h1>
+<table class="table table-hover">
+  <thead><tr><th>Title</th><th>Category</th><th class="text-end">Price (TRY)</th><th class="text-end">Minutes</th></tr></thead>
+  <tbody>
+  {% for w in workshops %}
+    <tr><td>{{ w.title }}</td><td>{{ w.category }}</td>
+        <td class="text-end">{{ w.price }}</td><td class="text-end">{{ w.duration_minutes }}</td></tr>
+  {% else %}
+    <tr><td colspan="4">No workshops yet. Run the seed.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{{ pager(page, has_next) }}
+{% endblock %}
