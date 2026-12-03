@@ -8,7 +8,7 @@
 SELECT u.user_id AS uid, s.session_id AS sid
 FROM users u 
 JOIN sessions s ON s.remaining_capacity>0
-JOIN workshops ON workshops.workshop_id = s.workshop_id
+JOIN workshops w ON w.workshop_id = s.workshop_id
 WHERE u.role ='USER' AND NOT (u.is_banned OR u.is_deleted)
     AND w.instructor_id <> u.user_id
     AND (SELECT MIN(m.start_time) FROM session_meetings m WHERE m.session_id=s.session_id) > NOW()

@@ -12,7 +12,7 @@ WITH finished AS (
     SELECT s.session_id, w.title, s.group_name, MAX(m.end_time) AS ended_at
     FROM sessions s
     JOIN workshops w ON w.workshop_id = s.workshop_id
-    JOIN session_meetings m ON m.session_id = session_id
+    JOIN session_meetings m ON m.session_id = s.session_id
     WHERE w.instructor_id = :iid
     GROUP BY s.session_id, w.title, s.group_name
     HAVING MAX(m.end_time) < NOW()
