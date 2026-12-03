@@ -1,6 +1,6 @@
 {# app/templates/search/list.html (Eren) #}
 {% extends "base.html" %}
-{% from "_macros.html" import pager with context %}
+{% from "partials/_pagination.html" import pagination %}
 {% block title %}Workshops{% endblock %}
 {% block content %}
 <h1 class="h3">Workshops</h1>
@@ -15,5 +15,5 @@
   {% endfor %}
   </tbody>
 </table>
-{{ pager(page, has_next) }}
+{{ pagination(page, has_next, 'workshops.list_workshops', request.args) }}
 {% endblock %}
