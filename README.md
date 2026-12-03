@@ -9,7 +9,7 @@ BBF 302E Database Systems, Fall 2026. Flask + PostgreSQL 16, raw SQL only.
 | Eren Kadir Çevik (leader) | @erenkadircevik | bookings, payments, certificates | Repo, integration, submission |
 | Muhammed Yusuf Yıldız | @myytimes | instructors, locations, sessions, session_meetings | Flask platform |
 | Eren Oğuz | @erenogz | workshops, workshop_media, coupons | UI and search |
-| Eray Sezgin Sarıdağ | @… | categories, waitlist_entries, reviews | Scheduling, constraint tests |
+| Eray Sezgin Sarıdağ | @szgneray | categories, waitlist_entries, reviews | Scheduling, constraint tests |
 | Ömer Faruk Kaya | @solomer | users, instructor_applications, audit_logs | Database build and seed |
 
 ## Decisions
