@@ -124,3 +124,47 @@ BEGIN;
 INSERT INTO session_meetings (session_id, start_time, end_time)
 SELECT session_id, start_time, end_time FROM session_meetings ORDER BY meeting_id LIMIT 1;
 ROLLBACK;
+
+-- ===== bookings / payments / certificates (Eren Kadir) =====
+
+-- Rule: only a CONFIRMED booking can be attended
+-- Expected: violates check constraint "chk_bookings_attended"
+BEGIN;
+INSERT INTO bookings (user_id, session_id, status, final_price, is_attended)
+SELECT u.user_id, s.session_id, 'PENDING', 100, TRUE
+FROM users u CROSS JOIN sessions s
+WHERE NOT EXISTS (SELECT 1 FROM bookings b
+                  WHERE b.user_id = u.user_id AND b.session_id = s.session_id
+                    AND b.status <> 'CANCELLED')
+LIMIT 1;
+ROLLBACK;
+
+-- Rule: one active booking per user and session
+-- Expected: duplicate key value violates unique constraint "uq_bookings_active_user_session"
+BEGIN;
+INSERT INTO bookings (user_id, session_id, final_price)
+SELECT user_id, session_id, final_price FROM bookings
+WHERE status <> 'CANCELLED' LIMIT 1;
+ROLLBACK;
+
+-- Rule: at most one payment per booking (1:1)
+-- Expected: duplicate key value violates unique constraint "uq_payments_booking"
+BEGIN;
+INSERT INTO payments (booking_id, amount, payment_method, status)
+SELECT booking_id, amount, 'WALLET', 'APPROVED' FROM payments LIMIT 1;
+ROLLBACK;
+
+-- Rule: payment method must be one of the allowed values
+-- Expected: violates check constraint "chk_payments_method"
+BEGIN;
+INSERT INTO payments (booking_id, amount, payment_method, status)
+SELECT b.booking_id, 10, 'CASH', 'APPROVED' FROM bookings b
+WHERE NOT EXISTS (SELECT 1 FROM payments p WHERE p.booking_id = b.booking_id)
+LIMIT 1;
+ROLLBACK;
+
+-- Rule: a certificate must belong to an existing booking
+-- Expected: violates foreign key constraint "fk_certificates_booking"
+BEGIN;
+INSERT INTO certificates (booking_id, certificate_code) VALUES (999999, 'TESTCODE0001');
+ROLLBACK;
