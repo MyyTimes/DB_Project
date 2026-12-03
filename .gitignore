@@ -238,3 +238,5 @@ desktop.ini
 pgdata/
 *.log
 *.tmp
+# Claude Code local files (not part of the project)
+.claude/
