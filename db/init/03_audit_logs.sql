@@ -1,4 +1,4 @@
-﻿CREATE TABLE audit_logs (
+CREATE TABLE audit_logs (
     log_id        SERIAL PRIMARY KEY,
     actor_user_id INTEGER,
     table_name    VARCHAR(30) NOT NULL,

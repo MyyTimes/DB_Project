@@ -1,4 +1,4 @@
-﻿CREATE TABLE instructor_applications (
+CREATE TABLE instructor_applications (
     application_id   SERIAL PRIMARY KEY,
     user_id          INTEGER NOT NULL,
     background_info  TEXT NOT NULL,
