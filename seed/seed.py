@@ -8,6 +8,7 @@ from seed import seed_users
 from seed import seed_catalogue
 from seed import seed_scheduling
 from seed import seed_workshops
+from seed import seed_bookings
 
 TABLES = [
     "users", "instructor_applications", "audit_logs", "categories",
@@ -38,8 +39,8 @@ def main():
             ("instructors, locations", lambda: seed_scheduling.seed_part1(cur, fake, small)),
             ("workshops, media, coupons", lambda: seed_workshops.seed(cur, fake, small)),
             ("sessions, meetings", lambda: seed_scheduling.seed_part2(cur, fake, small)),
-            # ("bookings, payments, certificates, audit", lambda: seed_bookings.seed(cur, small)),
-            # ("waitlist, reviews", lambda: seed_catalogue.seed_waitlist_reviews(cur, fake, small)),
+            ("bookings, payments, certificates, audit", lambda: seed_bookings.seed(cur, small)),
+            #("waitlist, reviews", lambda: seed_catalogue.seed_waitlist_reviews(cur, fake, small)),
         ]
 
         for label, run in steps:
