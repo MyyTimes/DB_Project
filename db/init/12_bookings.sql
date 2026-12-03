@@ -11,7 +11,7 @@ CREATE TABLE bookings (
     CONSTRAINT fk_bookings_user     FOREIGN KEY(user_id)    REFERENCES users(user_id) ON DELETE RESTRICT,
     CONSTRAINT fk_bookings_session  FOREIGN KEY(session_id) REFERENCES sessions(session_id) ON DELETE RESTRICT,
     CONSTRAINT fk_bookings_coupon   FOREIGN KEY(coupon_id)  REFERENCES coupons(coupon_id) ON DELETE RESTRICT,
-    CONSTRAINT chk_bookings_status  CHECK(status IN ('PEDING','CONFIRMED','CANCALLED')),
+    CONSTRAINT chk_bookings_status  CHECK(status IN ('PENDING','CONFIRMED','CANCELLED')),
     CONSTRAINT chk_bookings_final_price    CHECK(final_price>=0),
     CONSTRAINT chk_bookings_attended    CHECK(is_attended=FALSE OR status='CONFIRMED')
 
@@ -19,9 +19,9 @@ CREATE TABLE bookings (
 
 --Only one active booking so a person that it's payment cancelled
 -- try it again later
-CREATE UNIQUE INDEX uq_bookings_activeUserSessions
+CREATE UNIQUE INDEX uq_bookings_active_user_session
     ON bookings (user_id, session_id)
-    WHERE status <>'CANCELED';
+    WHERE status <>'CANCELLED';
 
 CREATE INDEX idx_bookings_user ON bookings(user_id);
 CREATE INDEX idx_bookings_session ON bookings(session_id);
