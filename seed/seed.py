@@ -5,9 +5,10 @@ import psycopg2
 from dotenv import load_dotenv
 from faker import Faker
 from seed import seed_users
+from seed import seed_catalogue
 
 TABLES = [
-    "users", "instructor_applications", "audit_logs"
+    "users", "instructor_applications", "audit_logs", "categories"
 ]
 
 def main():
@@ -29,7 +30,7 @@ def main():
         steps = [
             ("users, applications", lambda: seed_users.seed(cur, fake, small)),
             # Diger arkadaslarin dosyalari geldikce sirayla yorumdan cikarilacak:
-            # ("categories", lambda: seed_catalogue.seed_categories(cur, fake, small)),
+            ("categories", lambda: seed_catalogue.seed_categories(cur, fake, small)),
             # ("instructors, locations", lambda: seed_scheduling.seed_part1(cur, fake, small)),
             # ("workshops, media, coupons", lambda: seed_workshops.seed(cur, fake, small)),
             # ("sessions, meetings", lambda: seed_scheduling.seed_part2(cur, fake, small)),
