@@ -6,9 +6,13 @@ from dotenv import load_dotenv
 from faker import Faker
 from seed import seed_users
 from seed import seed_catalogue
+from seed import seed_scheduling
+from seed import seed_workshops
 
 TABLES = [
-    "users", "instructor_applications", "audit_logs", "categories"
+    "users", "instructor_applications", "audit_logs", "categories",
+    "instructors", "locations", "workshops", "workshop_media", "coupons",
+    "sessions", "session_meetings",
 ]
 
 def main():
@@ -31,9 +35,9 @@ def main():
             ("users, applications", lambda: seed_users.seed(cur, fake, small)),
             # Diger arkadaslarin dosyalari geldikce sirayla yorumdan cikarilacak:
             ("categories", lambda: seed_catalogue.seed_categories(cur, fake, small)),
-            # ("instructors, locations", lambda: seed_scheduling.seed_part1(cur, fake, small)),
-            # ("workshops, media, coupons", lambda: seed_workshops.seed(cur, fake, small)),
-            # ("sessions, meetings", lambda: seed_scheduling.seed_part2(cur, fake, small)),
+            ("instructors, locations", lambda: seed_scheduling.seed_part1(cur, fake, small)),
+            ("workshops, media, coupons", lambda: seed_workshops.seed(cur, fake, small)),
+            ("sessions, meetings", lambda: seed_scheduling.seed_part2(cur, fake, small)),
             # ("bookings, payments, certificates, audit", lambda: seed_bookings.seed(cur, small)),
             # ("waitlist, reviews", lambda: seed_catalogue.seed_waitlist_reviews(cur, fake, small)),
         ]
