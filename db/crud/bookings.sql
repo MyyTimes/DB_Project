@@ -18,7 +18,6 @@ WHERE u.role ='USER' AND NOT (u.is_banned OR u.is_deleted)
 ORDER BY u.user_id, s.session_id
 LIMIT 1 \gset
 
-BEGIN;
 
 BEGIN;
 
