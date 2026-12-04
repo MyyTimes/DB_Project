@@ -40,7 +40,7 @@ def main():
             ("workshops, media, coupons", lambda: seed_workshops.seed(cur, fake, small)),
             ("sessions, meetings", lambda: seed_scheduling.seed_part2(cur, fake, small)),
             ("bookings, payments, certificates, audit", lambda: seed_bookings.seed(cur, small)),
-            #("waitlist, reviews", lambda: seed_catalogue.seed_waitlist_reviews(cur, fake, small)),
+            ("waitlist, reviews", lambda: seed_catalogue.seed_waitlist_reviews(cur, fake, small)),
         ]
 
         for label, run in steps:

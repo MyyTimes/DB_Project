@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Admin · Users · FaberSQL{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Users</h1>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <select name="role" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All roles</option>
+      {% for r in ['USER', 'INSTRUCTOR', 'ADMIN'] %}
+        <option value="{{ r }}" {% if role == r %}selected{% endif %}>{{ r }}</option>
+      {% endfor %}
+    </select>
+    <div class="form-check form-check-inline mb-0 text-nowrap">
+      <input class="form-check-input" type="checkbox" name="show_deleted" value="1" id="showDeleted"
+             {% if show_deleted %}checked{% endif %} onchange="this.form.submit()">
+      <label class="form-check-label small" for="showDeleted">Show deleted</label>
+    </div>
+  </form>
+</div>
+
+<div class="table-responsive mb-5">
+  <table class="table table-sm table-hover align-middle">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr class="{% if u.is_deleted %}table-secondary text-muted{% endif %}">
+        <td>{{ u.user_id }}</td>
+        <td>{{ u.full_name }}</td>
+        <td>{{ u.email }}</td>
+        <td><span class="badge bg-secondary">{{ u.role }}</span></td>
+        <td>
+          {% if u.is_deleted %}
+            <span class="badge bg-dark">Deleted</span>
+          {% elif u.is_banned %}
+            <span class="badge bg-danger">Banned</span>
+          {% else %}
+            <span class="badge bg-success">Active</span>
+          {% endif %}
+        </td>
+        <td class="text-end text-nowrap">
+          {% if not u.is_deleted %}
+            <form method="post" action="{{ url_for('admin.toggle_ban', user_id=u.user_id) }}" class="d-inline">
+              <button type="submit" class="btn btn-sm btn-outline-warning">
+                {{ 'Unban' if u.is_banned else 'Ban' }}
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('admin.soft_delete_user', user_id=u.user_id) }}" class="d-inline"
+                  onsubmit="return confirm('Soft-delete this user?');">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center text-muted">No users found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h4 mb-3">Pending Instructor Applications (Q-05)</h2>
+<div class="table-responsive">
+  <table class="table table-sm table-hover align-middle">
+    <thead>
+      <tr>
+        <th>App ID</th>
+        <th>Applicant</th>
+        <th>Background</th>
+        <th>Attended</th>
+        <th>Prior Rejections</th>
+        <th>Avg Rating</th>
+        <th>Submitted</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in pending_apps %}
+      <tr>
+        <td>{{ a.application_id }}</td>
+        <td>{{ a.full_name }}<br><small class="text-muted">{{ a.email }}</small></td>
+        <td>{{ a.background_info }}</td>
+        <td>{{ a.attended_workshops }}</td>
+        <td>{{ a.prior_rejections }}</td>
+        <td>{{ a.avg_review_rating if a.avg_review_rating is not none else '—' }}</td>
+        <td>{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center text-muted">No pending applications.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
