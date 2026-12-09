@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "partials/_pagination.html" import pagination %}
+{% block title %}Seat check{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h1 class="h3 mb-0">Seat check</h1>
+    <a class="btn btn-outline-secondary" href="{{ url_for('sessions.list_sessions') }}">Back to sessions</a>
+</div>
+<p class="text-body-secondary small mb-3">
+    Groups that have not started yet. <strong>Stored</strong> is the saved counter
+    (<code>remaining_capacity</code>); <strong>counted</strong> is recalculated from the rows:
+    capacity − active bookings − seats held for a notified waitlist entry. Drift should always be 0.
+</p>
+
+<form class="row g-2 mb-3" method="get">
+    <div class="col-auto">
+        <select class="form-select" name="city" aria-label="City">
+            <option value="">All cities</option>
+            {% for c in cities %}
+            <option value="{{ c }}" {{ 'selected' if c == city }}>{{ c }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto form-check d-flex align-items-center gap-2 ms-2">
+        <input class="form-check-input mt-0" type="checkbox" name="only_drift" value="1" id="only_drift" {{ 'checked' if only_drift }}>
+        <label class="form-check-label" for="only_drift">Only groups with drift</label>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Filter</button></div>
+</form>
+
+{% if rows %}
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <thead>
+        <tr><th>Workshop</th><th>Group</th><th>City</th><th>First lesson</th>
+            <th class="text-end">Capacity</th><th class="text-end">Booked</th><th class="text-end">Held</th>
+            <th class="text-end">Stored</th><th class="text-end">Counted</th><th class="text-end">Drift</th>
+            <th class="text-end">Waiting</th><th>Seats</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+        <tr class="{{ 'table-danger' if r.drift != 0 }}">
+            <td><a href="{{ url_for('sessions.session_detail', session_id=r.session_id) }}">{{ r.title }}</a></td>
+            <td>{{ r.group_name }}</td>
+            <td>{{ r.city }}</td>
+            <td class="text-nowrap small">{{ r.first_local.strftime('%d.%m.%Y %H:%M') }}</td>
+            <td class="text-end">{{ r.capacity }}</td>
+            <td class="text-end">{{ r.active_bookings }}</td>
+            <td class="text-end">{{ r.held_for_waitlist }}</td>
+            <td class="text-end">{{ r.stored_left }}</td>
+            <td class="text-end">{{ r.counted_left }}</td>
+            <td class="text-end fw-semibold">{{ r.drift }}</td>
+            <td class="text-end">{{ r.waiting }}</td>
+            <td>
+                {% set badge = {'OPEN': 'success', 'LAST SEATS': 'warning', 'FULL': 'secondary', 'FULL, WAITLIST': 'danger'}[r.seat_state] %}
+                <span class="badge text-bg-{{ badge }}">{{ r.seat_state|capitalize }}</span>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{{ pagination(page, has_next, 'sessions.seat_check', request.args) }}
+{% elif only_drift %}
+<p class="text-success">No drift: every stored counter matches the bookings.</p>
+{% else %}
+<p class="text-body-secondary">No upcoming groups match these filters.</p>
+{% endif %}
+{% endblock %}

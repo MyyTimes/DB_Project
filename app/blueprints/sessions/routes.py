@@ -82,6 +82,30 @@ def list_sessions():
     )
 
 
+@bp.route("/seats")
+def seat_check():
+    """Q-11: stored vs counted free seats for every group that has not started yet."""
+    city = request.args.get("city") or None
+    only_drift = request.args.get("only_drift") == "1"
+    page = max(request.args.get("page", 1, type=int), 1)
+
+    rows = query(q.SEAT_CHECK, {
+        "city": city,
+        "only_drift": only_drift,
+        "limit": PAGE_SIZE + 1,
+        "offset": (page - 1) * PAGE_SIZE,
+    })
+    return render_template(
+        "sessions/seats.html",
+        rows=rows[:PAGE_SIZE],
+        has_next=len(rows) > PAGE_SIZE,
+        page=page,
+        city=city,
+        only_drift=only_drift,
+        cities=[row["city"] for row in query(q.LIST_CITIES)],
+    )
+
+
 @bp.route("/<int:session_id>")
 def session_detail(session_id):
     session = query(q.GET_SESSION, (session_id,), one=True)

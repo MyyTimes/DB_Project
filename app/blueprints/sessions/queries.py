@@ -37,6 +37,52 @@ LIST_SESSIONS = """
     LIMIT %(limit)s OFFSET %(offset)s
 """
 
+# Q-11 · Seat check for upcoming groups (db/queries/q11_seat_check.sql).
+# LATERAL joins recount every group's seats from bookings and the waitlist, so the stored
+# remaining_capacity can be compared with the counted value; drift must be 0.
+# Seat rule (M2 §8): capacity - active bookings - NOTIFIED waitlist entries (seat held for them).
+SEAT_CHECK = """
+    SELECT s.session_id, w.title, s.group_name, l.city,
+           nm.first_start AT TIME ZONE 'Europe/Istanbul'          AS first_local,
+           s.capacity,
+           bk.active                                              AS active_bookings,
+           wl.notified                                            AS held_for_waitlist,
+           s.remaining_capacity                                   AS stored_left,
+           s.capacity - bk.active - wl.notified                   AS counted_left,
+           s.remaining_capacity - (s.capacity - bk.active - wl.notified) AS drift,
+           wl.waiting,
+           CASE WHEN s.remaining_capacity = 0 AND wl.waiting > 0 THEN 'FULL, WAITLIST'
+                WHEN s.remaining_capacity = 0                    THEN 'FULL'
+                WHEN s.remaining_capacity * 5 <= s.capacity      THEN 'LAST SEATS'
+                ELSE 'OPEN' END                                   AS seat_state
+    FROM sessions s
+    JOIN workshops w ON w.workshop_id = s.workshop_id
+    JOIN locations l ON l.location_id = s.location_id
+    CROSS JOIN LATERAL (
+        SELECT COUNT(*) AS active
+        FROM bookings b
+        WHERE b.session_id = s.session_id AND b.status IN ('PENDING', 'CONFIRMED')
+    ) bk
+    CROSS JOIN LATERAL (
+        SELECT COUNT(*) FILTER (WHERE e.status = 'WAITING')  AS waiting,
+               COUNT(*) FILTER (WHERE e.status = 'NOTIFIED') AS notified
+        FROM waitlist_entries e
+        WHERE e.session_id = s.session_id
+    ) wl
+    JOIN LATERAL (
+        SELECT MIN(m.start_time) AS first_start
+        FROM session_meetings m
+        WHERE m.session_id = s.session_id
+    ) nm ON nm.first_start > NOW()
+    WHERE NOT w.is_deleted
+      AND (%(city)s::text IS NULL OR l.city = %(city)s)
+      AND (%(only_drift)s IS NOT TRUE
+           OR s.remaining_capacity <> s.capacity - bk.active - wl.notified)
+    ORDER BY ABS(s.remaining_capacity - (s.capacity - bk.active - wl.notified)) DESC,
+             s.remaining_capacity, nm.first_start
+    LIMIT %(limit)s OFFSET %(offset)s
+"""
+
 GET_SESSION = """
     SELECT s.session_id, s.group_name, s.capacity, s.remaining_capacity,
            s.workshop_id, s.location_id,
