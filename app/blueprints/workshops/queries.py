@@ -1,10 +1,115 @@
-"""Raw SQL for the workshops table (owner: Eren Oğuz)."""
+"""Raw SQL for workshops, workshop_media, detail view, and CRUD (owner: Eren Oğuz)."""
 
 LIST_WORKSHOPS = """
-    SELECT w.workshop_id, w.title, c.name AS category, w.price, w.duration_minutes
+    SELECT w.workshop_id, w.title, c.name AS category, u.full_name AS instructor_name,
+           w.price, w.duration_minutes
     FROM workshops w
     JOIN categories c ON c.category_id = w.category_id
+    JOIN users u      ON u.user_id = w.instructor_id
     WHERE NOT w.is_deleted AND NOT c.is_deleted
     ORDER BY w.created_at DESC, w.workshop_id
     LIMIT %s OFFSET %s
+"""
+
+LIST_CATEGORIES = """
+    SELECT category_id, name
+    FROM categories
+    WHERE parent_id IS NOT NULL AND NOT is_deleted
+    ORDER BY name
+"""
+
+GET_WORKSHOP_DETAIL = """
+    SELECT w.workshop_id, w.instructor_id, w.category_id,
+           w.title, w.description, w.price, w.duration_minutes, w.created_at,
+           c.name AS category_name,
+           u.full_name AS instructor_name,
+           i.bio AS instructor_bio
+    FROM workshops w
+    JOIN categories c  ON c.category_id = w.category_id
+    JOIN users u       ON u.user_id = w.instructor_id
+    LEFT JOIN instructors i ON i.user_id = w.instructor_id
+    WHERE w.workshop_id = %s AND NOT w.is_deleted
+"""
+
+GET_WORKSHOP_FOR_EDIT = """
+    SELECT workshop_id, instructor_id, category_id, title, description, price, duration_minutes
+    FROM workshops
+    WHERE workshop_id = %s AND NOT is_deleted
+"""
+
+LIST_WORKSHOP_MEDIA = """
+    SELECT media_url, media_type, is_thumbnail
+    FROM workshop_media
+    WHERE workshop_id = %s
+    ORDER BY is_thumbnail DESC, media_url
+"""
+
+LIST_WORKSHOP_SESSIONS = """
+    SELECT s.session_id, s.capacity, s.remaining_capacity, s.status,
+           l.venue_name, l.city, l.district,
+           MIN(sm.starts_at) AS first_meeting_at
+    FROM sessions s
+    JOIN locations l ON l.location_id = s.location_id
+    LEFT JOIN session_meetings sm ON sm.session_id = s.session_id
+    WHERE s.workshop_id = %s
+    GROUP BY s.session_id, s.capacity, s.remaining_capacity, s.status,
+             l.venue_name, l.city, l.district
+    ORDER BY first_meeting_at ASC NULLS LAST, s.session_id
+"""
+
+LIST_WORKSHOP_REVIEWS = """
+    SELECT r.review_id, r.rating, r.comment, r.created_at, u.full_name AS student_name
+    FROM reviews r
+    JOIN bookings b ON b.booking_id = r.booking_id
+    JOIN sessions s ON s.session_id = b.session_id
+    JOIN users u    ON u.user_id = b.user_id
+    WHERE s.workshop_id = %s
+    ORDER BY r.created_at DESC
+"""
+
+INSERT_WORKSHOP = """
+    INSERT INTO workshops (instructor_id, category_id, title, description, price, duration_minutes)
+    VALUES (%(instructor_id)s, %(category_id)s, %(title)s, %(description)s,
+            %(price)s, %(duration_minutes)s)
+    RETURNING workshop_id
+"""
+
+UPDATE_WORKSHOP = """
+    UPDATE workshops
+    SET category_id      = %(category_id)s,
+        title            = %(title)s,
+        description      = %(description)s,
+        price            = %(price)s,
+        duration_minutes = %(duration_minutes)s
+    WHERE workshop_id = %(workshop_id)s AND NOT is_deleted
+    RETURNING workshop_id
+"""
+
+SOFT_DELETE_WORKSHOP = """
+    UPDATE workshops
+    SET is_deleted = TRUE
+    WHERE workshop_id = %s AND NOT is_deleted
+    RETURNING workshop_id
+"""
+
+CLEAR_WORKSHOP_THUMBNAIL = """
+    UPDATE workshop_media
+    SET is_thumbnail = FALSE
+    WHERE workshop_id = %s AND is_thumbnail = TRUE
+"""
+
+INSERT_WORKSHOP_MEDIA = """
+    INSERT INTO workshop_media (workshop_id, media_url, media_type, is_thumbnail)
+    VALUES (%(workshop_id)s, %(media_url)s, %(media_type)s, %(is_thumbnail)s)
+"""
+
+SET_WORKSHOP_THUMBNAIL = """
+    UPDATE workshop_media
+    SET is_thumbnail = (media_url = %(media_url)s)
+    WHERE workshop_id = %(workshop_id)s
+"""
+
+DELETE_WORKSHOP_MEDIA = """
+    DELETE FROM workshop_media
+    WHERE workshop_id = %s AND media_url = %s
 """
