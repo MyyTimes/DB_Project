@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import psycopg2
 from flask import Flask, current_app, render_template
 
-from . import database
+from . import auth, database
 from .config import Config
 
 
@@ -13,6 +13,7 @@ def create_app(config_class=Config):
     app.config.from_object(config_class)
 
     database.init_app(app)
+    auth.init_app(app)
     _register_blueprints(app)
     _register_error_handlers(app)
     _register_template_helpers(app)
@@ -26,8 +27,8 @@ def _register_blueprints(app):
     app.register_blueprint(main_bp)
 
     # Each member registers their own blueprint here, e.g.:
-    # from .blueprints.auth import bp as auth_bp                 # Ömer
-    # app.register_blueprint(auth_bp, url_prefix="/auth")
+    from .blueprints.auth import bp as auth_bp                 # Ömer
+    app.register_blueprint(auth_bp, url_prefix="/auth")
     from .blueprints.admin import bp as admin_bp               # Ömer
     app.register_blueprint(admin_bp, url_prefix="/admin")
     from .blueprints.instructors import bp as instructors_bp     # Muhammed Yusuf
@@ -57,6 +58,10 @@ def _register_blueprints(app):
 
 
 def _register_error_handlers(app):
+    @app.errorhandler(403)
+    def forbidden(error):
+        return render_template("errors/403.html"), 403
+
     @app.errorhandler(404)
     def not_found(error):
         return render_template("errors/404.html"), 404

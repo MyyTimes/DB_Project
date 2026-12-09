@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}Apply to become an instructor{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-2">Apply to become an instructor</h1>
+        <p class="text-body-secondary">
+            Tell our admins about your craft, teaching experience, and qualifications.
+            Once approved, your account will be upgraded to <strong>INSTRUCTOR</strong>.
+        </p>
+
+        {% if has_pending %}
+        <div class="alert alert-info">
+            You already have a pending instructor application. Please wait for an administrator to review it before submitting another.
+        </div>
+        {% else %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <form method="post" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label" for="background_info">Background &amp; teaching experience</label>
+                        <textarea class="form-control {{ error_class(errors, 'background_info') }}"
+                                  id="background_info" name="background_info" rows="5"
+                                  placeholder="Describe your hobby expertise, past workshops, or certifications..."
+                                  required>{{ form.get('background_info', '') }}</textarea>
+                        {{ field_error(errors, 'background_info') }}
+                    </div>
+                    <button class="btn btn-primary" type="submit">Submit application</button>
+                    <a class="btn btn-link" href="{{ url_for('auth.profile') }}">Back to profile</a>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if applications %}
+        <h2 class="h5 mt-4 mb-3">Your previous applications</h2>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Background</th>
+                        <th>Status</th>
+                        <th>Submitted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in applications %}
+                    <tr>
+                        <td>#{{ a.application_id }}</td>
+                        <td>{{ a.background_info }}</td>
+                        <td>
+                            {% if a.status == 'APPROVED' %}
+                                <span class="badge bg-success">APPROVED</span>
+                            {% elif a.status == 'REJECTED' %}
+                                <span class="badge bg-danger">REJECTED</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">PENDING</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap">{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

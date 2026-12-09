@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}My profile{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">My profile</h1>
+        <p class="text-body-secondary mb-0 small">
+            Role: <span class="badge text-bg-secondary">{{ user.role }}</span>
+            {% if user.created_at %}
+            · Member since {{ user.created_at.strftime('%Y-%m-%d') }}
+            {% endif %}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if user.role == 'USER' %}
+        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('auth.apply_instructor') }}">
+            Become an Instructor
+        </a>
+        {% elif user.role == 'INSTRUCTOR' and has_endpoint('instructors.instructor_profile') %}
+        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('instructors.instructor_profile', user_id=user.user_id) }}">
+            Public Instructor Profile
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Account details</h2>
+                <form method="post" action="{{ url_for('auth.profile') }}" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label" for="full_name">Full name</label>
+                        <input class="form-control {{ error_class(errors, 'full_name') }}"
+                               id="full_name" name="full_name" type="text" maxlength="100"
+                               required value="{{ form.get('full_name', '') }}">
+                        {{ field_error(errors, 'full_name') }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="email">Email</label>
+                        <input class="form-control {{ error_class(errors, 'email') }}"
+                               id="email" name="email" type="email" maxlength="255"
+                               required value="{{ form.get('email', '') }}">
+                        {{ field_error(errors, 'email') }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="phone_number">Phone number</label>
+                        <input class="form-control {{ error_class(errors, 'phone_number') }}"
+                               id="phone_number" name="phone_number" type="tel" maxlength="20"
+                               value="{{ form.get('phone_number', '') }}">
+                        {{ field_error(errors, 'phone_number') }}
+                    </div>
+
+                    <button class="btn btn-primary" type="submit">Save changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Change password</h2>
+                <form method="post" action="{{ url_for('auth.change_password') }}" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label" for="current_password">Current password</label>
+                        <input class="form-control {{ error_class(pw_errors, 'current_password') }}"
+                               id="current_password" name="current_password" type="password"
+                               autocomplete="current-password" required>
+                        {{ field_error(pw_errors, 'current_password') }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="new_password">New password</label>
+                        <input class="form-control {{ error_class(pw_errors, 'new_password') }}"
+                               id="new_password" name="new_password" type="password"
+                               autocomplete="new-password" minlength="8" required>
+                        <div class="form-text">At least 8 characters.</div>
+                        {{ field_error(pw_errors, 'new_password') }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="new_password_confirm">Confirm new password</label>
+                        <input class="form-control {{ error_class(pw_errors, 'new_password_confirm') }}"
+                               id="new_password_confirm" name="new_password_confirm" type="password"
+                               autocomplete="new-password" minlength="8" required>
+                        {{ field_error(pw_errors, 'new_password_confirm') }}
+                    </div>
+
+                    <button class="btn btn-outline-secondary" type="submit">Update password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if applications %}
+<div class="mt-4">
+    <h2 class="h5 mb-3">My instructor applications</h2>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Background</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th>Reviewed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in applications %}
+                <tr>
+                    <td>#{{ a.application_id }}</td>
+                    <td>{{ a.background_info }}</td>
+                    <td>
+                        {% if a.status == 'APPROVED' %}
+                            <span class="badge bg-success">APPROVED</span>
+                        {% elif a.status == 'REJECTED' %}
+                            <span class="badge bg-danger">REJECTED</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">PENDING</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-nowrap">{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
+                    <td class="text-nowrap">{{ a.reviewed_at.strftime('%Y-%m-%d %H:%M') if a.reviewed_at else '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
