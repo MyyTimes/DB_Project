@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Coupon' if coupon else 'New Coupon' }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ 'Edit Coupon: ' ~ coupon.code if coupon else 'Create Coupon' }}</h1>
+
+<form method="post" class="col-md-6">
+  {% if not coupon %}
+  <div class="mb-3">
+    <label class="form-label">Workshop</label>
+    <select name="workshop_id" class="form-select {{ 'is-invalid' if errors.workshop_id }}">
+      <option value="">-- Select Workshop --</option>
+      {% for w in workshops %}
+        <option value="{{ w.workshop_id }}" {{ 'selected' if form.workshop_id|string == w.workshop_id|string }}>
+          {{ w.title }} ({{ w.price }} TRY)
+        </option>
+      {% endfor %}
+    </select>
+    {% if errors.workshop_id %}<div class="invalid-feedback">{{ errors.workshop_id }}</div>{% endif %}
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Coupon Code</label>
+    <input type="text" name="code" maxlength="30" value="{{ form.code or '' }}"
+           class="form-control text-uppercase {{ 'is-invalid' if errors.code }}" placeholder="e.g. SPRING20">
+    {% if errors.code %}<div class="invalid-feedback">{{ errors.code }}</div>{% endif %}
+  </div>
+
+  <div class="row mb-3">
+    <div class="col">
+      <label class="form-label">Discount Type</label>
+      <select name="discount_type" class="form-select {{ 'is-invalid' if errors.discount_type }}">
+        <option value="PERCENT" {{ 'selected' if form.discount_type == 'PERCENT' }}>Percentage (%)</option>
+        <option value="FIXED" {{ 'selected' if form.discount_type == 'FIXED' }}>Fixed Amount (TRY)</option>
+      </select>
+      {% if errors.discount_type %}<div class="invalid-feedback">{{ errors.discount_type }}</div>{% endif %}
+    </div>
+    <div class="col">
+      <label class="form-label">Discount Value</label>
+      <input type="number" step="0.01" name="discount_value" value="{{ form.discount_value or '' }}"
+             class="form-control {{ 'is-invalid' if errors.discount_value }}">
+      {% if errors.discount_value %}<div class="invalid-feedback">{{ errors.discount_value }}</div>{% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="alert alert-light border">
+    <strong>Workshop:</strong> {{ coupon.workshop_title }}<br>
+    <strong>Discount:</strong> {{ coupon.discount_value }}{{ '%' if coupon.discount_type == 'PERCENT' else ' TRY' }}
+    (locked to {{ coupon.base_price }} TRY base price)<br>
+    <strong>Used so far:</strong> {{ coupon.used_count }}
+  </div>
+  {% endif %}
+
+  <div class="mb-3">
+    <label class="form-label">Usage Limit</label>
+    <input type="number" name="usage_limit" min="1" value="{{ form.usage_limit or '' }}"
+           class="form-control {{ 'is-invalid' if errors.usage_limit }}">
+    {% if errors.usage_limit %}<div class="invalid-feedback">{{ errors.usage_limit }}</div>{% endif %}
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Valid Until (UTC)</label>
+    <input type="datetime-local" name="valid_until" value="{{ form.valid_until or '' }}"
+           class="form-control {{ 'is-invalid' if errors.valid_until }}">
+    {% if errors.valid_until %}<div class="invalid-feedback">{{ errors.valid_until }}</div>{% endif %}
+  </div>
+
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a href="{{ url_for('coupons.list_coupons') }}" class="btn btn-outline-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}
