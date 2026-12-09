@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ workshop.title }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <span class="badge bg-secondary mb-1">{{ workshop.category_name }}</span>
+    <h1 class="h2 mb-1">{{ workshop.title }}</h1>
+    <p class="text-muted mb-0">
+      Instructor: <strong>{{ workshop.instructor_name }}</strong> · Duration: {{ workshop.duration_minutes }} min
+    </p>
+  </div>
+  <div class="text-end">
+    <div class="fs-3 fw-bold text-primary">{{ workshop.price }} TRY</div>
+    {% if is_owner %}
+      <div class="mt-2 d-flex gap-2 justify-content-end">
+        <a href="{{ url_for('workshops.edit_workshop', workshop_id=workshop.workshop_id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+        <form method="post" action="{{ url_for('workshops.delete_workshop', workshop_id=workshop.workshop_id) }}"
+              onsubmit="return confirm('Archive (soft delete) this workshop?');">
+          <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if media %}
+<div class="row g-3 mb-4">
+  {% for m in media %}
+    <div class="col-md-4">
+      <div class="card h-100">
+        {% if m.media_type == 'VIDEO' %}
+          <div class="card-body d-flex flex-column justify-content-center align-items-center bg-light">
+            <span class="badge bg-dark mb-2">VIDEO</span>
+            <a href="{{ m.media_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Watch Video</a>
+          </div>
+        {% else %}
+          <img src="{{ m.media_url }}" class="card-img-top object-fit-cover" style="height: 200px;" alt="{{ workshop.title }}">
+        {% endif %}
+        {% if m.is_thumbnail %}
+          <div class="card-footer py-1 small text-muted">Cover Image</div>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h2 class="h5">About this Workshop</h2>
+    <p class="mb-0" style="white-space: pre-line;">{{ workshop.description }}</p>
+    {% if workshop.instructor_bio %}
+      <hr>
+      <h3 class="h6 text-muted">About the Instructor</h3>
+      <p class="small mb-0">{{ workshop.instructor_bio }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<h2 class="h4 mb-3">Upcoming Sessions</h2>
+<div class="table-responsive mb-4">
+  <table class="table table-bordered align-middle">
+    <thead class="table-light">
+      <tr>
+        <th style="width: 28%;">First Meeting (UTC)</th>
+        <th style="width: 37%;">Location</th>
+        <th style="width: 20%;" class="text-center">Available Seats</th>
+        <th style="width: 15%;" class="text-end">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for s in sessions %}
+      <tr>
+        <td>
+          {% if s.first_meeting_at %}
+            {{ s.first_meeting_at.strftime('%Y-%m-%d %H:%M') }}
+          {% else %}
+            <span class="text-muted">TBA</span>
+          {% endif %}
+        </td>
+        <td>{{ s.venue_name }} ({{ s.district }}, {{ s.city }})</td>
+        <td class="text-center">{{ s.remaining_capacity }} / {{ s.capacity }}</td>
+        <td class="text-end">
+          {% if s.remaining_capacity > 0 %}
+            {% if has_endpoint('bookings.create_booking') %}
+              <a href="{{ url_for('bookings.create_booking', session_id=s.session_id) }}" class="btn btn-sm btn-success">Book</a>
+            {% else %}
+              <button type="button" class="btn btn-sm btn-success" disabled title="Bookings route pending">Book</button>
+            {% endif %}
+          {% else %}
+            {% if has_endpoint('waitlist.join_waitlist') %}
+              <form method="post" action="{{ url_for('waitlist.join_waitlist', session_id=s.session_id) }}" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-warning">Join Waitlist</button>
+              </form>
+            {% else %}
+              <button type="button" class="btn btn-sm btn-warning" disabled title="Waitlist route pending">Join Waitlist</button>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="4" class="text-center text-muted py-3">
+          No scheduled sessions for this workshop yet.
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h4 mb-3">Reviews ({{ reviews|length }})</h2>
+{% for r in reviews %}
+  <div class="card mb-2">
+    <div class="card-body py-2">
+      <div class="d-flex justify-content-between">
+        <strong>{{ r.student_name }}</strong>
+        <span class="badge bg-primary">{{ r.rating }} / 5</span>
+      </div>
+      {% if r.comment %}<p class="mb-1 mt-1">{{ r.comment }}</p>{% endif %}
+      <small class="text-muted">{{ r.created_at.strftime('%Y-%m-%d') }}</small>
+    </div>
+  </div>
+{% else %}
+  <p class="text-muted">No reviews yet.</p>
+{% endfor %}
+{% endblock %}

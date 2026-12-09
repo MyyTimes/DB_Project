@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Workshop' if workshop else 'New Workshop' }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ 'Edit Workshop' if workshop else 'Create New Workshop' }}</h1>
+
+<div class="row g-4">
+  <div class="col-md-7">
+    <form method="post">
+      <div class="mb-3">
+        <label class="form-label">Title</label>
+        <input type="text" name="title" maxlength="150" value="{{ form.title or '' }}"
+               class="form-control {{ 'is-invalid' if errors.title }}">
+        {% if errors.title %}<div class="invalid-feedback">{{ errors.title }}</div>{% endif %}
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Category</label>
+        <select name="category_id" class="form-select {{ 'is-invalid' if errors.category_id }}">
+          <option value="">-- Select Category --</option>
+          {% for c in categories %}
+            <option value="{{ c.category_id }}" {{ 'selected' if form.category_id|string == c.category_id|string }}>
+              {{ c.name }}
+            </option>
+          {% endfor %}
+        </select>
+        {% if errors.category_id %}<div class="invalid-feedback">{{ errors.category_id }}</div>{% endif %}
+      </div>
+
+      <div class="row mb-3">
+        <div class="col">
+          <label class="form-label">Price (TRY)</label>
+          <input type="number" step="0.01" min="0" name="price" value="{{ form.price or '' }}"
+                 class="form-control {{ 'is-invalid' if errors.price }}">
+          {% if errors.price %}<div class="invalid-feedback">{{ errors.price }}</div>{% endif %}
+        </div>
+        <div class="col">
+          <label class="form-label">Duration (Minutes)</label>
+          <input type="number" min="1" name="duration_minutes" value="{{ form.duration_minutes or '' }}"
+                 class="form-control {{ 'is-invalid' if errors.duration_minutes }}">
+          {% if errors.duration_minutes %}<div class="invalid-feedback">{{ errors.duration_minutes }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Description</label>
+        <textarea name="description" rows="5"
+                  class="form-control {{ 'is-invalid' if errors.description }}">{{ form.description or '' }}</textarea>
+        {% if errors.description %}<div class="invalid-feedback">{{ errors.description }}</div>{% endif %}
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save Workshop</button>
+        <a href="{{ url_for('workshops.workshop_detail', workshop_id=workshop.workshop_id) if workshop else url_for('workshops.list_workshops') }}"
+           class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  {% if workshop %}
+  <div class="col-md-5">
+    <div class="card">
+      <div class="card-header fw-semibold">Workshop Media (Images & Videos)</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('workshops.add_media', workshop_id=workshop.workshop_id) }}" class="mb-3">
+          <div class="mb-2">
+            <input type="url" name="media_url" placeholder="https://..." required class="form-control form-control-sm">
+          </div>
+          <div class="d-flex gap-2 align-items-center">
+            <select name="media_type" class="form-select form-select-sm w-auto">
+              <option value="IMAGE">Image</option>
+              <option value="VIDEO">Video</option>
+            </select>
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" name="is_thumbnail" value="1" id="thumbCheck">
+              <label class="form-check-label small" for="thumbCheck">Set as cover</label>
+            </div>
+            <button type="submit" class="btn btn-sm btn-success ms-auto">Add</button>
+          </div>
+        </form>
+
+        <ul class="list-group list-group-flush">
+          {% for m in media %}
+            <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+              <div class="text-truncate small">
+                <span class="badge bg-secondary">{{ m.media_type }}</span>
+                {% if m.is_thumbnail %}<span class="badge bg-primary">Cover</span>{% endif %}
+                <a href="{{ m.media_url }}" target="_blank" rel="noopener">{{ m.media_url }}</a>
+              </div>
+              <div class="d-flex gap-1">
+                {% if not m.is_thumbnail and m.media_type == 'IMAGE' %}
+                  <form method="post" action="{{ url_for('workshops.set_thumbnail', workshop_id=workshop.workshop_id) }}">
+                    <input type="hidden" name="media_url" value="{{ m.media_url }}">
+                    <button type="submit" class="btn btn-xs btn-outline-primary py-0 px-1 small">Cover</button>
+                  </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('workshops.delete_media', workshop_id=workshop.workshop_id) }}">
+                  <input type="hidden" name="media_url" value="{{ m.media_url }}">
+                  <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-1 small">X</button>
+                </form>
+              </div>
+            </li>
+          {% else %}
+            <li class="list-group-item px-0 text-muted small">No media URLs added yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

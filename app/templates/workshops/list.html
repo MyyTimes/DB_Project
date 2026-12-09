@@ -1,17 +1,39 @@
-{# app/templates/search/list.html (Eren) #}
 {% extends "base.html" %}
 {% from "partials/_pagination.html" import pagination %}
 {% block title %}Workshops{% endblock %}
 {% block content %}
-<h1 class="h3">Workshops</h1>
-<table class="table table-hover">
-  <thead><tr><th>Title</th><th>Category</th><th class="text-end">Price (TRY)</th><th class="text-end">Minutes</th></tr></thead>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Workshops</h1>
+  {% if g.role in ('INSTRUCTOR', 'ADMIN') %}
+    <a href="{{ url_for('workshops.create_workshop') }}" class="btn btn-primary">+ New Workshop</a>
+  {% endif %}
+</div>
+
+<table class="table table-hover align-middle">
+  <thead>
+    <tr>
+      <th>Title</th>
+      <th>Category</th>
+      <th>Instructor</th>
+      <th class="text-end">Price (TRY)</th>
+      <th class="text-end">Minutes</th>
+    </tr>
+  </thead>
   <tbody>
   {% for w in workshops %}
-    <tr><td>{{ w.title }}</td><td>{{ w.category }}</td>
-        <td class="text-end">{{ w.price }}</td><td class="text-end">{{ w.duration_minutes }}</td></tr>
+    <tr>
+      <td>
+        <a href="{{ url_for('workshops.workshop_detail', workshop_id=w.workshop_id) }}" class="fw-semibold text-decoration-none">
+          {{ w.title }}
+        </a>
+      </td>
+      <td>{{ w.category }}</td>
+      <td>{{ w.instructor_name }}</td>
+      <td class="text-end">{{ w.price }}</td>
+      <td class="text-end">{{ w.duration_minutes }}</td>
+    </tr>
   {% else %}
-    <tr><td colspan="4">No workshops yet. Run the seed.</td></tr>
+    <tr><td colspan="5">No workshops yet. Run the seed.</td></tr>
   {% endfor %}
   </tbody>
 </table>
