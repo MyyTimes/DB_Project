@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}Edit category{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Edit category: {{ category.name }}</h1>
+
+<form method="post" class="col-lg-6" novalidate>
+    {% include "categories/_fields.html" %}
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-link" href="{{ url_for('categories.list_categories') }}">Cancel</a>
+</form>
+{% endblock %}
