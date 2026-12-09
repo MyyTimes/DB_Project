@@ -36,6 +36,16 @@ python main.py                       # http://127.0.0.1:5000  ·  DB check: /hea
 
 Or run Flask in Docker too: `docker compose up -d` (web on http://localhost:5000).
 
+### Demo accounts (seeded)
+
+All seeded accounts share the password **`Demo1234!`**:
+
+| Role | Email | Password |
+|---|---|---|
+| `ADMIN` | `admin@fabersql.test` | `Demo1234!` |
+| `INSTRUCTOR` | `instructor@fabersql.test` | `Demo1234!` |
+| `USER` | `user@fabersql.test` | `Demo1234!` |
+
 ### Rebuild & Seed the Database
 
 - **Fast rebuild (recommended):** `python scripts/reset_db.py --seed --small` drops and recreates the `public` schema in FK order, skips empty `.sql` files, and runs the seed pipeline (omit `--small` for the full dataset).

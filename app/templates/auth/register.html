@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}Sign up{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-3">Create an account</h1>
+
+                <form method="post" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label" for="full_name">Full name</label>
+                        <input class="form-control {{ error_class(errors, 'full_name') }}"
+                               id="full_name" name="full_name" type="text" maxlength="100"
+                               autocomplete="name" required value="{{ form.get('full_name', '') }}">
+                        {{ field_error(errors, 'full_name') }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="email">Email</label>
+                        <input class="form-control {{ error_class(errors, 'email') }}"
+                               id="email" name="email" type="email" maxlength="255"
+                               autocomplete="email" required value="{{ form.get('email', '') }}">
+                        {{ field_error(errors, 'email') }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="phone_number">Phone number <span class="text-body-secondary small">(optional)</span></label>
+                        <input class="form-control {{ error_class(errors, 'phone_number') }}"
+                               id="phone_number" name="phone_number" type="tel" maxlength="20"
+                               autocomplete="tel" value="{{ form.get('phone_number', '') }}">
+                        {{ field_error(errors, 'phone_number') }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="password">Password</label>
+                        <input class="form-control {{ error_class(errors, 'password') }}"
+                               id="password" name="password" type="password"
+                               autocomplete="new-password" minlength="8" required>
+                        <div class="form-text">At least 8 characters.</div>
+                        {{ field_error(errors, 'password') }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="password_confirm">Confirm password</label>
+                        <input class="form-control {{ error_class(errors, 'password_confirm') }}"
+                               id="password_confirm" name="password_confirm" type="password"
+                               autocomplete="new-password" minlength="8" required>
+                        {{ field_error(errors, 'password_confirm') }}
+                    </div>
+
+                    <button class="btn btn-primary w-100" type="submit">Sign up</button>
+                </form>
+
+                <hr class="my-4">
+                <p class="mb-0 text-center small text-body-secondary">
+                    Already have an account?
+                    <a href="{{ url_for('auth.login') }}">Log in</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

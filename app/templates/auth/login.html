@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-3">Log in</h1>
+
+                <form method="post" novalidate>
+                    {% if next_url %}
+                    <input type="hidden" name="next" value="{{ next_url }}">
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label" for="email">Email</label>
+                        <input class="form-control {{ error_class(errors, 'email') }}"
+                               id="email" name="email" type="email" autocomplete="email"
+                               required value="{{ form.get('email', '') }}">
+                        {{ field_error(errors, 'email') }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="password">Password</label>
+                        <input class="form-control {{ error_class(errors, 'password') }}"
+                               id="password" name="password" type="password"
+                               autocomplete="current-password" required>
+                        {{ field_error(errors, 'password') }}
+                    </div>
+
+                    <button class="btn btn-primary w-100" type="submit">Log in</button>
+                </form>
+
+                <hr class="my-4">
+                <p class="mb-0 text-center small text-body-secondary">
+                    Don't have an account?
+                    <a href="{{ url_for('auth.register') }}">Sign up</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
