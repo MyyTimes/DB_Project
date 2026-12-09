@@ -60,3 +60,38 @@ WHERE ia.status = 'PENDING'
   AND u.is_deleted = FALSE
 ORDER BY ia.submitted_at ASC;
 """
+
+APPROVE_APPLICATION = """
+UPDATE instructor_applications
+SET status      = 'APPROVED',
+    reviewed_by = %s,
+    reviewed_at = NOW()
+WHERE application_id = %s
+  AND status = 'PENDING'
+RETURNING application_id, user_id, background_info, reviewed_at;
+"""
+
+PROMOTE_USER_TO_INSTRUCTOR = """
+UPDATE users
+SET role = 'INSTRUCTOR'
+WHERE user_id = %s
+  AND is_deleted = FALSE
+  AND is_banned = FALSE
+RETURNING user_id, full_name;
+"""
+
+INSERT_INSTRUCTOR_FROM_APPLICATION = """
+INSERT INTO instructors (user_id, bio, expertise, approved_at)
+VALUES (%s, %s, %s, %s)
+RETURNING user_id;
+"""
+
+REJECT_APPLICATION = """
+UPDATE instructor_applications
+SET status      = 'REJECTED',
+    reviewed_by = %s,
+    reviewed_at = NOW()
+WHERE application_id = %s
+  AND status = 'PENDING'
+RETURNING application_id, user_id;
+"""

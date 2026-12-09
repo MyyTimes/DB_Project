@@ -80,6 +80,7 @@
         <th>Prior Rejections</th>
         <th>Avg Rating</th>
         <th>Submitted</th>
+        <th class="text-end">Actions</th>
       </tr>
     </thead>
     <tbody>
@@ -91,10 +92,24 @@
         <td>{{ a.attended_workshops }}</td>
         <td>{{ a.prior_rejections }}</td>
         <td>{{ a.avg_review_rating if a.avg_review_rating is not none else '—' }}</td>
-        <td>{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
+        <td class="text-nowrap">{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
+        <td class="text-end text-nowrap">
+          <form method="post" action="{{ url_for('admin.approve_application', application_id=a.application_id) }}"
+                class="d-inline-flex gap-1 align-items-center">
+            <input type="text" name="expertise" maxlength="100"
+                   class="form-control form-control-sm" style="width: 130px"
+                   placeholder="Expertise" aria-label="Instructor expertise">
+            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.reject_application', application_id=a.application_id) }}"
+                class="d-inline ms-1"
+                onsubmit="return confirm('Reject this instructor application?');">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+          </form>
+        </td>
       </tr>
       {% else %}
-      <tr><td colspan="7" class="text-center text-muted">No pending applications.</td></tr>
+      <tr><td colspan="8" class="text-center text-muted">No pending applications.</td></tr>
       {% endfor %}
     </tbody>
   </table>
