@@ -1,0 +1,22 @@
+<div class="mb-3">
+    <label class="form-label" for="name">Name</label>
+    <input class="form-control {{ error_class(errors, 'name') }}" id="name" name="name"
+           maxlength="100" required value="{{ form.get('name') or '' }}">
+    {{ field_error(errors, 'name') }}
+</div>
+<div class="mb-3">
+    <label class="form-label" for="parent_id">Parent category</label>
+    <select class="form-select {{ error_class(errors, 'parent_id') }}" id="parent_id" name="parent_id">
+        <option value="">None (top-level category)</option>
+        {% for c in tree %}
+        <option value="{{ c.category_id }}" {{ 'selected' if c.category_id == form.get('parent_id') }}>
+            {{ '— ' * c.depth }}{{ c.name }}
+        </option>
+        {% endfor %}
+    </select>
+    {{ field_error(errors, 'parent_id') }}
+</div>
+<div class="mb-3">
+    <label class="form-label" for="description">Description</label>
+    <textarea class="form-control" id="description" name="description" rows="2">{{ form.get('description') or '' }}</textarea>
+</div>
