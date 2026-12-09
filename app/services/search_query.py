@@ -22,7 +22,8 @@ WITH RECURSIVE subtree AS (
 ),
 upcoming AS (
     SELECT DISTINCT ON (s.workshop_id)
-           s.workshop_id, m.start_time AS next_meeting, l.city
+           s.workshop_id, m.start_time AS next_meeting, l.city,
+           s.remaining_capacity AS seats_left
     FROM session_meetings m
     JOIN sessions s  ON s.session_id  = m.session_id
     JOIN locations l ON l.location_id = s.location_id
@@ -30,6 +31,7 @@ upcoming AS (
       AND m.start_time >= %(date_from)s::date
       AND m.start_time <  %(date_to)s::date + 1
       AND (%(city)s::text IS NULL OR l.city = %(city)s)
+      AND (%(only_available)s::boolean IS NOT TRUE OR s.remaining_capacity > 0)
     ORDER BY s.workshop_id, m.start_time
 ),
 rating AS (
@@ -40,13 +42,15 @@ rating AS (
     GROUP BY s.workshop_id
 )
 SELECT w.workshop_id, w.title, c.name AS category, w.price, w.duration_minutes,
-       u.next_meeting, u.city, r.avg_rating, COALESCE(r.review_count, 0) AS review_count
+       u.next_meeting, u.city, u.seats_left,
+       r.avg_rating, COALESCE(r.review_count, 0) AS review_count
 FROM workshops w
 JOIN categories c  ON c.category_id = w.category_id
 JOIN upcoming u    ON u.workshop_id = w.workshop_id
 LEFT JOIN rating r ON r.workshop_id = w.workshop_id
 WHERE w.category_id IN (SELECT category_id FROM subtree)
   AND NOT w.is_deleted AND NOT c.is_deleted
+  AND (%(q)s::text IS NULL OR w.title ILIKE '%%' || %(q)s || '%%')
   AND w.price BETWEEN %(min_price)s AND %(max_price)s
   AND (%(min_rating)s::numeric IS NULL OR r.avg_rating >= %(min_rating)s)
 ORDER BY
