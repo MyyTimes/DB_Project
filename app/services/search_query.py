@@ -22,7 +22,7 @@ WITH RECURSIVE subtree AS (
 ),
 upcoming AS (
     SELECT DISTINCT ON (s.workshop_id)
-           s.workshop_id, m.start_time AS next_meeting, l.city,
+           s.workshop_id, s.session_id, m.start_time AS next_meeting, l.city,
            s.remaining_capacity AS seats_left
     FROM session_meetings m
     JOIN sessions s  ON s.session_id  = m.session_id
@@ -42,7 +42,9 @@ rating AS (
     GROUP BY s.workshop_id
 )
 SELECT w.workshop_id, w.title, c.name AS category, w.price, w.duration_minutes,
-       u.next_meeting, u.city, u.seats_left,
+       u.session_id, u.next_meeting,
+       u.next_meeting AT TIME ZONE 'Europe/Istanbul' AS next_meeting_local,
+       u.city, u.seats_left,
        r.avg_rating, COALESCE(r.review_count, 0) AS review_count
 FROM workshops w
 JOIN categories c  ON c.category_id = w.category_id
