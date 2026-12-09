@@ -36,6 +36,19 @@ BEGIN;
 UPDATE reviews SET rating = 6 WHERE review_id = (SELECT MIN(review_id) FROM reviews);
 ROLLBACK;
 
+-- Rule: A booking can have only one review
+-- Expected: Duplicate key value violates unique constraint "uq_reviews_booking"
+BEGIN;
+INSERT INTO reviews (booking_id, rating) SELECT booking_id, 5 FROM reviews LIMIT 1;
+ROLLBACK;
+
+-- Rule: A user can have only one active (WAITING or NOTIFIED) entry per session
+-- Expected: Duplicate key value violates unique constraint "uq_waitlist_active"
+BEGIN;
+INSERT INTO waitlist_entries (user_id, session_id)
+SELECT user_id, session_id FROM waitlist_entries WHERE status = 'WAITING' LIMIT 1;
+ROLLBACK;
+
 -- ===== workshops / workshop_media / coupons (Eren) =====
 
 -- Rule: a percent discount cannot exceed 100
