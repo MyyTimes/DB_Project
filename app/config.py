@@ -10,6 +10,8 @@ load_dotenv()
 class Config:
     SECRET_KEY = os.environ.get("FLASK_SECRET_KEY", "dev-only-change-me")
     DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
 
     # Database (Flask always connects as the restricted application role)
     DB_HOST = os.environ.get("DB_HOST", "localhost")
