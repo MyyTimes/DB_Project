@@ -181,3 +181,57 @@ ROLLBACK;
 BEGIN;
 INSERT INTO certificates (booking_id, certificate_code) VALUES (999999, 'TESTCODE0001');
 ROLLBACK;
+
+-- ===== users / instructor_applications / audit_logs (Ömer Faruk Kaya) =====
+
+-- Rule: User email must have a valid local@domain.tld format
+-- Expected: violates check constraint "chk_users_email"
+BEGIN;
+INSERT INTO users (full_name, email, password_hash)
+VALUES ('Bad Email', 'not-an-email', '$2b$12$examplehash0000000000000000000000000000000000000000000');
+ROLLBACK;
+
+-- Rule: Two active (non-deleted) users cannot share the same email (case-insensitive)
+-- Expected: duplicate key value violates unique constraint "uq_users_active_email"
+BEGIN;
+INSERT INTO users (full_name, email, password_hash)
+SELECT 'Duplicate Active', UPPER(email), password_hash
+FROM users WHERE is_deleted = FALSE ORDER BY user_id LIMIT 1;
+ROLLBACK;
+
+-- Rule: User role must be USER, INSTRUCTOR, or ADMIN
+-- Expected: violates check constraint "chk_users_role"
+BEGIN;
+INSERT INTO users (full_name, email, password_hash, role)
+VALUES ('Bad Role', 'bad.role@example.com', '$2b$12$examplehash0000000000000000000000000000000000000000000', 'SUPERADMIN');
+ROLLBACK;
+
+-- Rule: A user can have at most one PENDING instructor application at a time
+-- Expected: duplicate key value violates unique constraint "uq_applications_one_pending"
+BEGIN;
+INSERT INTO instructor_applications (user_id, background_info, status)
+SELECT user_id, 'Duplicate pending application attempt', 'PENDING'
+FROM instructor_applications WHERE status = 'PENDING' ORDER BY application_id LIMIT 1;
+ROLLBACK;
+
+-- Rule: A reviewed (APPROVED / REJECTED) application must record reviewed_by and reviewed_at
+-- Expected: violates check constraint "chk_applications_reviewed"
+BEGIN;
+UPDATE instructor_applications
+SET status = 'APPROVED', reviewed_by = NULL, reviewed_at = NULL
+WHERE application_id = (SELECT MIN(application_id) FROM instructor_applications WHERE status = 'PENDING');
+ROLLBACK;
+
+-- Rule: Audit logs only track bookings and payments status transitions
+-- Expected: violates check constraint "chk_audit_table"
+BEGIN;
+INSERT INTO audit_logs (actor_user_id, table_name, record_id, old_status, new_status)
+VALUES (NULL, 'users', 1, 'USER', 'ADMIN');
+ROLLBACK;
+
+-- Rule: Audit logs are append-only for the application role (NFR-10)
+-- Expected: permission denied for table audit_logs
+BEGIN;
+SET LOCAL ROLE fabersql_app;
+UPDATE audit_logs SET new_status = 'CANCELLED' WHERE log_id = (SELECT MIN(log_id) FROM audit_logs);
+ROLLBACK;
