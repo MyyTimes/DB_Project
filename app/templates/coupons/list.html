@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}My Coupons{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Coupons</h1>
+  <a href="{{ url_for('coupons.create_coupon') }}" class="btn btn-primary">+ New Coupon</a>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Code</th>
+        <th>Workshop</th>
+        <th>Discount</th>
+        <th class="text-end">Base Price</th>
+        <th class="text-center">Usage</th>
+        <th>Valid Until (UTC)</th>
+        <th>Status</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c in coupons %}
+      <tr>
+        <td class="fw-bold font-monospace">{{ c.code }}</td>
+        <td>{{ c.workshop_title }}</td>
+        <td>
+          {% if c.discount_type == 'PERCENT' %}
+            {{ c.discount_value }}%
+          {% else %}
+            {{ c.discount_value }} TRY
+          {% endif %}
+        </td>
+        <td class="text-end">{{ c.base_price }} TRY</td>
+        <td class="text-center">{{ c.used_count }} / {{ c.usage_limit }}</td>
+        <td>{{ c.valid_until.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>
+          {% if c.state == 'ACTIVE' %}
+            <span class="badge bg-success">ACTIVE</span>
+          {% elif c.state == 'USED UP' %}
+            <span class="badge bg-warning text-dark">USED UP</span>
+          {% else %}
+            <span class="badge bg-secondary">EXPIRED</span>
+          {% endif %}
+        </td>
+        <td class="text-end">
+          <a href="{{ url_for('coupons.edit_coupon', coupon_id=c.coupon_id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+          <form method="post" action="{{ url_for('coupons.delete_coupon', coupon_id=c.coupon_id) }}" class="d-inline"
+                onsubmit="return confirm('Delete coupon {{ c.code }}?');">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="text-muted">No coupons created yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
