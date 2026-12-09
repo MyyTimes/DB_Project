@@ -12,6 +12,9 @@
 
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto">
+                {% if has_endpoint('search.search') %}
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('search.search') }}">Search</a></li>
+                {% endif %}
                 {% if has_endpoint('workshops.list_workshops') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('workshops.list_workshops') }}">Workshops</a></li>
                 {% endif %}
