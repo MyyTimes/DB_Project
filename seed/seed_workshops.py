@@ -19,16 +19,18 @@ def seed(cur, fake, small=False):
     workshop_ids = []
     for _ in range(n_workshops):
         cat_id, cat_name = random.choice(subs)
+        price = random.randrange(250, 2501, 50)
+        w_created_at = NOW - timedelta(days=random.randint(30, 600))
         cur.execute("""
             INSERT INTO workshops (instructor_id, category_id, title, description,
                                    price, duration_minutes, created_at)
             VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING workshop_id""",
             (random.choice(instructors), cat_id, random.choice(TEMPLATES).format(cat_name),
-             fake.paragraph(nb_sentences=5), random.randrange(250, 2501, 50),
+             fake.paragraph(nb_sentences=5), price,
              random.choice([60, 90, 120, 150, 180, 240]),
-             NOW - timedelta(days=random.randint(30, 600))))
+             w_created_at))
         wid = cur.fetchone()[0]
-        workshop_ids.append((wid, cat_name))
+        workshop_ids.append((wid, cat_name, price, w_created_at))
         for k in range(3):
             is_video = k == 2 and random.random() < 0.4
             url = (f"https://videos.example.com/fabersql/{wid}.mp4" if is_video
@@ -39,20 +41,31 @@ def seed(cur, fake, small=False):
                 (wid, url, "VIDEO" if is_video else "IMAGE", k == 0))
 
     used_codes = set()
-    for wid, cat_name in random.sample(workshop_ids, n_coupons):
+    for wid, cat_name, price, w_created_at in random.sample(workshop_ids, n_coupons):
         if random.random() < 0.6:
             dtype, value = "PERCENT", random.choice([5, 10, 15, 20, 25, 30])
         else:
-            dtype, value = "FIXED", random.choice([50, 100, 150, 200, 300])
+            dtype = "FIXED"
+            raw_val = random.choice([50, 100, 150, 200, 300])
+            value = min(raw_val, price)  # chk_coupons_fixed_max garantisi
+
         base = re.sub(r"[^A-Z]", "", cat_name.upper())[:10] + str(value)
         code, n = base, 2
         while code in used_codes:
             code, n = f"{base}{n}", n + 1
         used_codes.add(code)
-        valid_until = (NOW + timedelta(days=random.randint(10, 120)) if random.random() < 0.6
-                       else NOW - timedelta(days=random.randint(1, 200)))
+
+        if random.random() < 0.6:
+            # Aktif kupon
+            created_at = max(w_created_at, NOW - timedelta(days=random.randint(1, 20)))
+            valid_until = NOW + timedelta(days=random.randint(10, 120))
+        else:
+            # Süresi geçmiş kupon (chk_coupons_valid_dates için created_at < valid_until olmalı)
+            valid_until = NOW - timedelta(days=random.randint(1, 150))
+            created_at = valid_until - timedelta(days=random.randint(15, 60))
+
         cur.execute("""
             INSERT INTO coupons (workshop_id, code, discount_type, discount_value,
-                                 usage_limit, valid_until)
-            VALUES (%s, %s, %s, %s, %s, %s)""",
-            (wid, code, dtype, value, random.randint(5, 50), valid_until))
+                                 base_price, usage_limit, created_at, valid_until)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+            (wid, code, dtype, value, price, random.randint(5, 50), created_at, valid_until))
