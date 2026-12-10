@@ -105,8 +105,8 @@
                 {% else %}<span class="small text-body-secondary">No reviews</span>{% endif %}
             </td>
             <td class="text-end">
-                {% if has_endpoint('sessions.session_detail') %}
-                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('sessions.session_detail', session_id=w.session_id) }}">View</a>
+                {% if has_endpoint('workshops.workshop_detail') %}
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('workshops.workshop_detail', workshop_id=w.workshop_id) }}">View</a>
                 {% endif %}
             </td>
         </tr>

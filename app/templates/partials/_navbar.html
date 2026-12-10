@@ -37,6 +37,9 @@
 
             <ul class="navbar-nav align-items-lg-center">
                 {% if g.user_id %}
+                {% if has_endpoint('waitlist.my_waitlist') %}
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('waitlist.my_waitlist') }}">My waitlist</a></li>
+                {% endif %}
                 {% if g.role == 'USER' and has_endpoint('auth.apply_instructor') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.apply_instructor') }}">Become an Instructor</a></li>
                 {% endif %}

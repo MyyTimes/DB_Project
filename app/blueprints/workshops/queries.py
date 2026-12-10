@@ -45,14 +45,14 @@ LIST_WORKSHOP_MEDIA = """
 """
 
 LIST_WORKSHOP_SESSIONS = """
-    SELECT s.session_id, s.capacity, s.remaining_capacity, s.status,
+    SELECT s.session_id, s.capacity, s.remaining_capacity,
            l.venue_name, l.city, l.district,
-           MIN(sm.starts_at) AS first_meeting_at
+           MIN(sm.start_time) AS first_meeting_at
     FROM sessions s
     JOIN locations l ON l.location_id = s.location_id
     LEFT JOIN session_meetings sm ON sm.session_id = s.session_id
     WHERE s.workshop_id = %s
-    GROUP BY s.session_id, s.capacity, s.remaining_capacity, s.status,
+    GROUP BY s.session_id, s.capacity, s.remaining_capacity,
              l.venue_name, l.city, l.district
     ORDER BY first_meeting_at ASC NULLS LAST, s.session_id
 """

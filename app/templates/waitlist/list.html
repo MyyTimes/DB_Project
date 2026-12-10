@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}My waitlist{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">My waitlist</h1>
+
+{% if entries %}
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <thead>
+        <tr><th>Workshop</th><th>Group</th><th>Status</th><th>Position</th><th>Joined</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for e in entries %}
+        <tr>
+            <td>
+                {% if has_endpoint('workshops.workshop_detail') %}
+                <a href="{{ url_for('workshops.workshop_detail', workshop_id=e.workshop_id) }}">{{ e.title }}</a>
+                {% else %}{{ e.title }}{% endif %}
+            </td>
+            <td>{{ e.group_name }}</td>
+            <td>
+                {% if e.status == 'NOTIFIED' %}<span class="badge text-bg-success">A seat is held for you</span>
+                {% elif e.status == 'WAITING' %}<span class="badge text-bg-warning">Waiting</span>
+                {% else %}<span class="badge text-bg-secondary">Expired</span>{% endif %}
+            </td>
+            <td>{% if e.position %}{{ e.position }} of {{ e.queue_length }}{% else %}–{% endif %}</td>
+            <td class="text-nowrap">{{ e.joined_local.strftime('%d.%m.%Y %H:%M') }}</td>
+            <td class="text-end">
+                <form method="post" action="{{ url_for('waitlist.leave_waitlist', waitlist_id=e.waitlist_id) }}"
+                      data-confirm="Leave the waitlist for {{ e.title }}?">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Leave</button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-body-secondary">You are not on any waitlist. Full groups have a "Join Waitlist" button on the workshop page.</p>
+{% endif %}
+{% endblock %}
