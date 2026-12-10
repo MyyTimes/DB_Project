@@ -51,6 +51,16 @@ All seeded accounts share the password **`Demo1234!`**:
 - **Fast rebuild (recommended):** `python scripts/reset_db.py --seed --small` drops and recreates the `public` schema in FK order, skips empty `.sql` files, and runs the seed pipeline (omit `--small` for the full dataset).
 - **Full container reset (deletes volume):** `docker compose down -v` then `docker compose up -d db`. The files in `db/init` only run automatically when the volume is first created.
 
+### Archiving old sessions (NFR-08)
+
+Run by the database owner, not by the web app. Sessions whose last lesson ended more than two years ago move, with their meetings, bookings, payments, reviews, certificates and attendance, into the `*_archive` tables in one transaction.
+
+```powershell
+docker exec -it fabersql-db psql -U fabersql_owner -d fabersql -c "CALL archive_old_sessions();"
+```
+
+A shorter period can be given, e.g. `CALL archive_old_sessions(INTERVAL '1 year');`. To try it without changing data, run it between `BEGIN;` and `ROLLBACK;`.
+
 ## Project structure
 
 ```

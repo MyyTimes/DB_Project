@@ -17,3 +17,11 @@ BEGIN
     END IF;
 END
 $$;
+
+-- Archive tables (18_archive.sql, NFR-08) are a frozen history: the web app may read them
+-- but not change them. The procedure needs no line here: GRANT ... ON ALL FUNCTIONS does not
+-- cover procedures, and 18_archive.sql revokes EXECUTE from PUBLIC.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON
+    sessions_archive, session_meetings_archive, bookings_archive, payments_archive,
+    reviews_archive, certificates_archive, meeting_attendance_archive
+FROM fabersql_app;

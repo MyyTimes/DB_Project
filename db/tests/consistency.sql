@@ -74,4 +74,21 @@ UNION ALL
 SELECT 'payment_amount_differs_from_final_price', COUNT(*)
 FROM payments p
 JOIN bookings b ON b.booking_id = p.booking_id
-WHERE p.amount <> b.final_price;
+WHERE p.amount <> b.final_price
+
+UNION ALL
+SELECT 'booking_live_and_archived', COUNT(*)
+FROM bookings b
+JOIN bookings_archive a USING (booking_id)
+
+UNION ALL
+SELECT 'session_live_and_archived', COUNT(*)
+FROM sessions s
+JOIN sessions_archive a USING (session_id)
+
+UNION ALL
+SELECT 'archived_booking_with_live_child', COUNT(*)
+FROM bookings_archive a
+WHERE EXISTS (SELECT 1 FROM payments p     WHERE p.booking_id = a.booking_id)
+   OR EXISTS (SELECT 1 FROM reviews r      WHERE r.booking_id = a.booking_id)
+   OR EXISTS (SELECT 1 FROM certificates c WHERE c.booking_id = a.booking_id);
