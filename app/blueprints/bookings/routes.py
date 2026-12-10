@@ -1,0 +1,215 @@
+"""Bookings, payments, cancellation, attendance and certificates (Eren Kadir Çevik).
+
+FR-08, FR-09, FR-13, FR-14, NFR-04, NFR-10. Every multi-step action is one transaction."""
+
+from flask import abort, flash, g, redirect, render_template, request, url_for
+from psycopg2 import errors as pgerr
+
+from app.audit import log_status_change
+from app.auth import login_required, role_required          # Ömer (PR #34)
+from app.blueprints.coupons.services import CouponError, lock_and_apply_coupon   # Eren Oğuz (PR #36)
+from app.database import query, transaction
+from app.services.waitlist import on_seat_freed              # Eray (PR #32)
+
+from . import bp
+from . import queries as q
+
+PAYMENT_METHODS = ["CREDIT_CARD", "DEBIT_CARD", "WALLET"]
+
+
+class BookingError(Exception):
+    """Raised inside a transaction: everything is rolled back and the message is shown."""
+
+
+def _release_seat(cur, session_id):
+    """A seat became free: hold it for the next waiting user (M2 Section 8), otherwise give it back."""
+    if on_seat_freed(cur, session_id) is None:
+        cur.execute(q.FREE_SEAT, (session_id,))
+
+
+def _book(cur, user_id, session_id, coupon_code, method, approve):
+    """M2 Section 8 'Book a session and pay'. Returns (booking_id, final booking status)."""
+    # 1) lock the group row: every other booking or cancellation of this group waits for us
+    cur.execute(q.LOCK_SESSION, (session_id,))
+    s = cur.fetchone()
+    if s is None:
+        raise BookingError("This group does not exist or its workshop was removed.")
+    cur.execute(q.EXPIRE_HELD, (session_id,))
+    for _ in cur.fetchall():                       # each expired hold passes its seat on
+        _release_seat(cur, session_id)
+
+    # 2) who may book what
+    cur.execute(q.USER_CAN_BOOK, (user_id,))
+    if cur.fetchone() is None:
+        raise BookingError("This account cannot make bookings.")
+    if user_id == s["instructor_id"]:
+        raise BookingError("Instructors cannot book their own workshop.")
+    if not s["is_open"]:
+        raise BookingError("This group has already started.")
+
+    # 3) the seat: one held for this user (NOTIFIED) or a free one
+    cur.execute(q.TAKE_HELD_SEAT, (session_id, user_id))
+    if cur.fetchone() is None:
+        cur.execute(q.TAKE_FREE_SEAT, (session_id,))
+        if cur.fetchone() is None:
+            raise BookingError("This group is full. You can join the waiting list.")
+
+    # 4) coupon: Eren Oğuz's helper locks the coupon row, checks it, computes the price
+    #    from base_price (TA feedback 7) and already adds 1 to used_count
+    coupon_id, final_price = None, s["price"]
+    if coupon_code:
+        c = lock_and_apply_coupon(cur, coupon_code, s["workshop_id"], s["price"])
+        coupon_id, final_price = c["coupon_id"], c["final_price"]
+
+    # 5) PENDING booking, then the simulated payment
+    cur.execute(q.INSERT_BOOKING, {"user_id": user_id, "session_id": session_id, "coupon_id": coupon_id,
+                                   "list_price": s["price"], "final_price": final_price})
+    booking_id = cur.fetchone()["booking_id"]
+    log_status_change(cur, "bookings", booking_id, None, "PENDING", user_id)
+
+    pay_status = "APPROVED" if approve else "REJECTED"
+    cur.execute(q.INSERT_PAYMENT, (booking_id, final_price, method, pay_status))
+    payment_id = cur.fetchone()["payment_id"]
+    log_status_change(cur, "payments", payment_id, None, pay_status, user_id)
+
+    if approve:
+        cur.execute(q.SET_BOOKING_STATUS, ("CONFIRMED", booking_id))
+        log_status_change(cur, "bookings", booking_id, "PENDING", "CONFIRMED", None)
+        return booking_id, "CONFIRMED"
+
+    cur.execute(q.SET_BOOKING_STATUS, ("CANCELLED", booking_id))
+    log_status_change(cur, "bookings", booking_id, "PENDING", "CANCELLED", None)
+    if coupon_id:                                  # M2: only an approved payment uses the coupon
+        cur.execute(q.COUPON_RETURN, (coupon_id,))
+    _release_seat(cur, session_id)
+    return booking_id, "CANCELLED"
+
+
+@bp.route("/new/<int:session_id>", methods=["GET", "POST"])
+@login_required
+def create_booking(session_id):
+    """The "Book" button of the workshop detail page (#37) links here."""
+    user_id = g.user_id
+    if request.method == "GET":
+        s = query(q.SESSION_INFO, (session_id,), one=True)
+        if s is None:
+            abort(404)
+        return render_template("bookings/new.html", s=s, methods=PAYMENT_METHODS)
+
+    method = request.form.get("method")
+    if method not in PAYMENT_METHODS:
+        flash("Choose a payment method.", "danger")
+        return redirect(url_for(".create_booking", session_id=session_id))
+    approve = request.form.get("outcome", "approve") == "approve"     # simulated payment
+    try:
+        with transaction() as cur:
+            booking_id, status = _book(cur, user_id, session_id,
+                                       request.form.get("coupon", "").strip(), method, approve)
+    except (BookingError, CouponError) as e:
+        flash(str(e), "danger")
+        return redirect(url_for(".create_booking", session_id=session_id))
+    except pgerr.UniqueViolation:                  # uq_bookings_active_user_session
+        flash("You already have an active booking in this group.", "warning")
+        return redirect(url_for(".my_bookings"))
+
+    if status == "CONFIRMED":
+        flash(f"Booking #{booking_id} is confirmed.", "success")
+    else:
+        flash(f"The payment was rejected, so booking #{booking_id} was cancelled and the seat released.", "warning")
+    return redirect(url_for(".my_bookings"))
+
+
+@bp.route("/mine")
+@login_required
+def my_bookings():
+    user_id = g.user_id
+    return render_template("bookings/mine.html", rows=query(q.MY_BOOKINGS, (user_id,)))
+
+
+@bp.route("/<int:booking_id>/cancel", methods=["POST"])
+@login_required
+def cancel_booking(booking_id):
+    """M2 Section 8 'Cancel a booking': refund, audit, and the seat goes to the waiting list first."""
+    user_id = g.user_id
+    try:
+        with transaction() as cur:
+            cur.execute(q.LOCK_BOOKING, (booking_id, user_id))   # only your own booking
+            b = cur.fetchone()
+            if b is None:
+                abort(404)
+            if b["status"] == "CANCELLED":
+                raise BookingError("This booking is already cancelled.")
+            if b["is_attended"] or not b["is_open"]:
+                raise BookingError("The group has started, so this booking can no longer be cancelled.")
+            cur.execute(q.LOCK_SESSION_ROW, (b["session_id"],))
+            cur.execute(q.SET_BOOKING_STATUS, ("CANCELLED", booking_id))
+            log_status_change(cur, "bookings", booking_id, b["status"], "CANCELLED", user_id)
+            cur.execute(q.REFUND, (booking_id,))
+            paid = cur.fetchone()
+            if paid:
+                log_status_change(cur, "payments", paid["payment_id"], "APPROVED", "REFUNDED", None)
+            held_for = on_seat_freed(cur, b["session_id"])
+            if held_for is None:
+                cur.execute(q.FREE_SEAT, (b["session_id"],))
+    except BookingError as e:
+        flash(str(e), "danger")
+    else:
+        extra = " The seat is now held for the first person on the waiting list." if held_for else ""
+        flash("Booking cancelled and refunded." + extra, "success")
+    return redirect(url_for(".my_bookings"))
+
+
+def _own_session_or_403(session_id):
+    """Only the workshop's instructor or an admin may take attendance (same rule as workshops/routes.py)."""
+    head = query(q.SESSION_HEAD, (session_id,), one=True)
+    if head is None:
+        abort(404)
+    if g.role != "ADMIN" and head["instructor_id"] != g.user_id:
+        abort(403)
+    return head
+
+
+@bp.route("/sessions/<int:session_id>/attendance", methods=["GET", "POST"])
+@role_required("INSTRUCTOR", "ADMIN")
+def attendance(session_id):
+    """FR-14: the instructor marks every lesson."""
+    marker_id = g.user_id
+    head = _own_session_or_403(session_id)
+    meetings = query(q.MEETINGS, (session_id,))
+    started = [m for m in meetings if m["started"]]
+    meeting_id = request.values.get("meeting_id", type=int) or (started[-1]["meeting_id"] if started else None)
+
+    if request.method == "POST" and meeting_id:
+        present = set(request.form.getlist("present", type=int))
+        try:
+            with transaction() as cur:
+                for bid in request.form.getlist("booking", type=int):
+                    cur.execute(q.UPSERT_ATTENDANCE, {"booking_id": bid, "meeting_id": meeting_id,
+                                                      "session_id": session_id, "is_present": bid in present,
+                                                      "marked_by": marker_id})
+        except pgerr.ForeignKeyViolation:          # fk_attendance_meeting: lesson of another group
+            flash("This lesson does not belong to this group.", "danger")
+        else:
+            flash("Attendance saved.", "success")
+        return redirect(url_for(".attendance", session_id=session_id, meeting_id=meeting_id))
+
+    sheet = query(q.ATTENDANCE_SHEET, {"session_id": session_id, "meeting_id": meeting_id}) if meeting_id else []
+    summary = query(q.ATTENDANCE_SUMMARY, {"sid": session_id})
+    return render_template("bookings/attendance.html", head=head, meetings=meetings, meeting_id=meeting_id,
+                           sheet=sheet, summary=summary)
+
+
+@bp.route("/sessions/<int:session_id>/certificates", methods=["POST"])
+@role_required("INSTRUCTOR", "ADMIN")
+def issue_certificates(session_id):
+    """FR-14 + NFR-02: certificates only for CONFIRMED bookings present at >= 80 % of the lessons."""
+    _own_session_or_403(session_id)
+    with transaction() as cur:
+        cur.execute(q.REFRESH_ATTENDED, {"sid": session_id})
+        cur.execute(q.ISSUE_CERTIFICATES, {"sid": session_id})
+        issued = cur.fetchall()
+    if issued:
+        flash(f"{len(issued)} certificate(s) issued.", "success")
+    else:
+        flash("No new certificates: the group has not finished, or nobody new reached 80 %.", "info")
+    return redirect(url_for(".attendance", session_id=session_id))

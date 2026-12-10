@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Book · {{ s.title }}{% endblock %}
+{% block content %}
+<h1 class="h3">{{ s.title }} <small class="text-body-secondary">· {{ s.group_name }}</small></h1>
+<p>First lesson: {{ s.first_start.strftime('%d %b %Y %H:%M') if s.first_start else '—' }} UTC ·
+   Free seats: <b>{{ s.remaining_capacity }}</b> / {{ s.capacity }} · List price: <b>{{ s.price }} TRY</b></p>
+
+<form method="post" action="{{ url_for('bookings.create_booking', session_id=s.session_id) }}" class="card card-body" style="max-width:520px">
+  <label class="form-label" for="coupon">Coupon code (optional)</label>
+  <input class="form-control mb-3" id="coupon" name="coupon" maxlength="30">
+
+  <label class="form-label" for="method">Payment method</label>
+  <select class="form-select mb-3" id="method" name="method" required>
+    {% for m in methods %}<option value="{{ m }}">{{ m.replace('_', ' ').title() }}</option>{% endfor %}
+  </select>
+
+  <fieldset class="mb-3"><legend class="form-label fs-6">Simulated payment result</legend>
+    <div class="form-check"><input class="form-check-input" type="radio" name="outcome" id="ok" value="approve" checked>
+      <label class="form-check-label" for="ok">Approved</label></div>
+    <div class="form-check"><input class="form-check-input" type="radio" name="outcome" id="no" value="reject">
+      <label class="form-check-label" for="no">Rejected</label></div>
+  </fieldset>
+  <button class="btn btn-primary" type="submit" {{ 'disabled' if not s.is_open }}>Book and pay</button>
+</form>
+{% endblock %}
