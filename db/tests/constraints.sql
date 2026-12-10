@@ -144,7 +144,7 @@ ROLLBACK;
 -- Expected: violates check constraint "chk_bookings_attended"
 BEGIN;
 INSERT INTO bookings (user_id, session_id, status, list_price, final_price, is_attended)
-SELECT u.user_id, s.session_id, 'PENDING', 100, TRUE
+SELECT u.user_id, s.session_id, 'PENDING', 100, 100, TRUE
 FROM users u CROSS JOIN sessions s
 WHERE NOT EXISTS (SELECT 1 FROM bookings b
                   WHERE b.user_id = u.user_id AND b.session_id = s.session_id
@@ -156,7 +156,7 @@ ROLLBACK;
 -- Expected: duplicate key value violates unique constraint "uq_bookings_active_user_session"
 BEGIN;
 INSERT INTO bookings (user_id, session_id, list_price, final_price)
-SELECT user_id, session_id, final_price FROM bookings
+SELECT user_id, session_id, list_price, final_price FROM bookings
 WHERE status <> 'CANCELLED' LIMIT 1;
 ROLLBACK;
 
