@@ -58,7 +58,8 @@ LIST_WORKSHOP_SESSIONS = """
 """
 
 LIST_WORKSHOP_REVIEWS = """
-    SELECT r.review_id, r.rating, r.comment, r.created_at, u.full_name AS student_name
+    SELECT r.review_id, r.rating, r.comment, r.created_at,
+           CASE WHEN r.is_anonymous THEN 'Anonymous' ELSE u.full_name END AS student_name
     FROM reviews r
     JOIN bookings b ON b.booking_id = r.booking_id
     JOIN sessions s ON s.session_id = b.session_id

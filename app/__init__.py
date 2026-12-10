@@ -47,8 +47,8 @@ def _register_blueprints(app):
     app.register_blueprint(search_bp, url_prefix="/search")
     from .blueprints.waitlist import bp as waitlist_bp         # Eray
     app.register_blueprint(waitlist_bp, url_prefix="/waitlist")
-    # from .blueprints.reviews import bp as reviews_bp           # Eray
-    # app.register_blueprint(reviews_bp, url_prefix="/reviews")
+    from .blueprints.reviews import bp as reviews_bp           # Eray
+    app.register_blueprint(reviews_bp, url_prefix="/reviews")
     # from .blueprints.bookings import bp as bookings_bp         # Eren K.
     # app.register_blueprint(bookings_bp, url_prefix="/bookings")
     # from .blueprints.payments import bp as payments_bp         # Eren K.
