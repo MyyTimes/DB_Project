@@ -53,4 +53,25 @@ WHERE b.status <> 'CONFIRMED' OR b.is_attended = FALSE
 UNION ALL
 SELECT 'coupon_used_count_exceeds_limit', COUNT(*)
 FROM coupons
-WHERE used_count > usage_limit;
+WHERE used_count > usage_limit
+
+UNION ALL
+SELECT 'attendance_for_unconfirmed_booking', COUNT(*)
+FROM meeting_attendance a
+JOIN bookings b ON b.booking_id = a.booking_id
+WHERE b.status <> 'CONFIRMED'
+
+UNION ALL
+SELECT 'attended_without_80_percent', COUNT(*)
+FROM bookings b
+JOIN (SELECT session_id, COUNT(*) AS lessons
+      FROM session_meetings GROUP BY session_id) t ON t.session_id = b.session_id
+LEFT JOIN (SELECT booking_id, COUNT(*) FILTER (WHERE is_present) AS came
+           FROM meeting_attendance GROUP BY booking_id) p ON p.booking_id = b.booking_id
+WHERE b.is_attended AND COALESCE(p.came, 0) < 0.8 * t.lessons
+
+UNION ALL
+SELECT 'payment_amount_differs_from_final_price', COUNT(*)
+FROM payments p
+JOIN bookings b ON b.booking_id = p.booking_id
+WHERE p.amount <> b.final_price;
