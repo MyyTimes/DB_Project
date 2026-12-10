@@ -138,12 +138,12 @@ INSERT INTO session_meetings (session_id, start_time, end_time)
 SELECT session_id, start_time, end_time FROM session_meetings ORDER BY meeting_id LIMIT 1;
 ROLLBACK;
 
--- ===== bookings / payments / certificates (Eren Kadir) =====
+-- ===== bookings / payments / certificates (Eren Kadir Çevik) =====
 
 -- Rule: only a CONFIRMED booking can be attended
 -- Expected: violates check constraint "chk_bookings_attended"
 BEGIN;
-INSERT INTO bookings (user_id, session_id, status, final_price, is_attended)
+INSERT INTO bookings (user_id, session_id, status, list_price, final_price, is_attended)
 SELECT u.user_id, s.session_id, 'PENDING', 100, TRUE
 FROM users u CROSS JOIN sessions s
 WHERE NOT EXISTS (SELECT 1 FROM bookings b
@@ -155,7 +155,7 @@ ROLLBACK;
 -- Rule: one active booking per user and session
 -- Expected: duplicate key value violates unique constraint "uq_bookings_active_user_session"
 BEGIN;
-INSERT INTO bookings (user_id, session_id, final_price)
+INSERT INTO bookings (user_id, session_id, list_price, final_price)
 SELECT user_id, session_id, final_price FROM bookings
 WHERE status <> 'CANCELLED' LIMIT 1;
 ROLLBACK;
@@ -180,6 +180,32 @@ ROLLBACK;
 -- Expected: violates foreign key constraint "fk_certificates_booking"
 BEGIN;
 INSERT INTO certificates (booking_id, certificate_code) VALUES (999999, 'TESTCODE0001');
+ROLLBACK;
+
+-- Rule: the price paid cannot be higher than the list price at booking time
+-- Expected: violates check constraint "chk_bookings_final_le_list"
+BEGIN;
+UPDATE bookings SET final_price = list_price + 1
+WHERE booking_id = (SELECT MIN(booking_id) FROM bookings);
+ROLLBACK;
+
+-- Rule: attendance can only be taken for a lesson of the booking's own group
+-- Expected: violates foreign key constraint "fk_attendance_meeting"
+BEGIN;
+INSERT INTO meeting_attendance (booking_id, meeting_id, session_id, is_present, marked_by)
+SELECT b.booking_id, m.meeting_id, b.session_id, TRUE, b.user_id
+FROM bookings b
+JOIN session_meetings m ON m.session_id <> b.session_id
+WHERE b.status = 'CONFIRMED'
+LIMIT 1;
+ROLLBACK;
+
+-- Rule: one attendance row per booking and lesson
+-- Expected: duplicate key value violates unique constraint "pk_meeting_attendance"
+BEGIN;
+INSERT INTO meeting_attendance (booking_id, meeting_id, session_id, is_present, marked_by)
+SELECT booking_id, meeting_id, session_id, NOT is_present, marked_by
+FROM meeting_attendance LIMIT 1;
 ROLLBACK;
 
 -- ===== users / instructor_applications / audit_logs (Ömer Faruk Kaya) =====
