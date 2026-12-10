@@ -1,6 +1,7 @@
 from flask import abort, flash, redirect, render_template, request, url_for
 from psycopg2 import errors as pgerr
 
+from app.auth import role_required
 from app.database import execute, query
 
 from . import bp
@@ -31,6 +32,7 @@ def _read_form(valid_parents):
 
 
 @bp.route("/", methods=["GET", "POST"])
+@role_required("ADMIN")
 def list_categories():
     tree = query(q.CATEGORY_TREE)
     form, errors = {}, {}
@@ -50,6 +52,7 @@ def list_categories():
 
 
 @bp.route("/<int:category_id>/edit", methods=["GET", "POST"])
+@role_required("ADMIN")
 def edit_category(category_id):
     category = query(q.GET_CATEGORY, (category_id,), one=True)
     if category is None:
@@ -78,6 +81,7 @@ def edit_category(category_id):
 
 
 @bp.route("/<int:category_id>/delete", methods=["POST"])
+@role_required("ADMIN")
 def delete_category(category_id):
     hidden = execute(q.SOFT_DELETE_SUBTREE, (category_id,))
     if hidden == 0:

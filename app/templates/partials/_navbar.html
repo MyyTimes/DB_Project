@@ -27,7 +27,7 @@
                 {% if has_endpoint('locations.list_locations') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('locations.list_locations') }}">Locations</a></li>
                 {% endif %}
-                {% if has_endpoint('categories.list_categories') %}
+                {% if g.role == 'ADMIN' and has_endpoint('categories.list_categories') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('categories.list_categories') }}">Categories</a></li>
                 {% endif %}
                 {% if g.role == 'ADMIN' and has_endpoint('admin.index') %}
