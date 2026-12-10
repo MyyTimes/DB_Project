@@ -1,6 +1,7 @@
 from flask import abort, flash, redirect, render_template, request, url_for
 from psycopg2 import errors as pgerr
 
+from app.auth import role_required
 from app.database import execute, query
 
 from . import bp
@@ -32,7 +33,9 @@ def list_locations():
     )
 
 
+# Instructors may add the venue they teach at; changing or deleting a shared venue is for admins.
 @bp.route("/new", methods=["GET", "POST"])
+@role_required("INSTRUCTOR", "ADMIN")
 def create_location():
     form, errors = {}, {}
     if request.method == "POST":
@@ -49,6 +52,7 @@ def create_location():
 
 
 @bp.route("/<int:location_id>/edit", methods=["GET", "POST"])
+@role_required("ADMIN")
 def edit_location(location_id):
     location = query(q.GET_LOCATION, (location_id,), one=True)
     if location is None:
@@ -69,6 +73,7 @@ def edit_location(location_id):
 
 
 @bp.route("/<int:location_id>/delete", methods=["POST"])
+@role_required("ADMIN")
 def delete_location(location_id):
     try:
         deleted = execute(q.DELETE_LOCATION, (location_id,))

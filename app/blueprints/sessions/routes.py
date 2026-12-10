@@ -1,8 +1,9 @@
 from datetime import date, datetime, timezone
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, g, redirect, render_template, request, url_for
 from psycopg2 import errors as pgerr
 
+from app.auth import role_required
 from app.database import execute, query, transaction
 
 from . import bp
@@ -21,9 +22,20 @@ class ScheduleError(Exception):
         self.message = message
 
 
+def _actor():
+    """Who is acting: used by the SQL to limit instructors to their own workshops."""
+    return {"user_id": g.user_id, "is_admin": g.role == "ADMIN"}
+
+
+def _require_owner(session):
+    """Only the instructor who teaches the workshop, or an admin, may change a session."""
+    if g.role != "ADMIN" and session["instructor_id"] != g.user_id:
+        abort(403)
+
+
 def _form_choices():
     return {
-        "workshops": query(q.LIST_WORKSHOP_CHOICES),
+        "workshops": query(q.LIST_WORKSHOP_CHOICES, _actor()),
         "locations": query(q.LIST_LOCATION_CHOICES),
         "weekdays": WEEKDAYS,
     }
@@ -83,6 +95,7 @@ def list_sessions():
 
 
 @bp.route("/seats")
+@role_required("ADMIN")
 def seat_check():
     """Q-11: stored vs counted free seats for every group that has not started yet."""
     city = request.args.get("city") or None
@@ -117,6 +130,7 @@ def session_detail(session_id):
 # ---------- Create ----------
 
 @bp.route("/new", methods=["GET", "POST"])
+@role_required("INSTRUCTOR", "ADMIN")
 def create_session():
     form = request.form if request.method == "POST" else {"workshop_id": request.args.get("workshop_id", "")}
     errors = {}
@@ -169,10 +183,10 @@ def _schedule_session(data, start_date, end_date, weekdays, start_time):
     Any ScheduleError (or database error) rolls everything back.
     """
     with transaction() as cur:
-        cur.execute(q.GET_WORKSHOP_FOR_SCHEDULING, (data["workshop_id"],))
+        cur.execute(q.GET_WORKSHOP_FOR_SCHEDULING, {"workshop_id": data["workshop_id"], **_actor()})
         workshop = cur.fetchone()
         if workshop is None:
-            raise ScheduleError("workshop_id", "This workshop does not exist or was deleted.")
+            raise ScheduleError("workshop_id", "Pick one of your own workshops (it may have been deleted).")
 
         cur.execute(q.LOCK_INSTRUCTOR, (workshop["instructor_id"],))
 
@@ -204,10 +218,12 @@ def _schedule_session(data, start_date, end_date, weekdays, start_time):
 # ---------- Update ----------
 
 @bp.route("/<int:session_id>/edit", methods=["GET", "POST"])
+@role_required("INSTRUCTOR", "ADMIN")
 def edit_session(session_id):
     session = query(q.GET_SESSION, (session_id,), one=True)
     if session is None:
         abort(404)
+    _require_owner(session)
 
     form, errors = session, {}
     if request.method == "POST":
@@ -233,7 +249,12 @@ def edit_session(session_id):
 # ---------- Delete ----------
 
 @bp.route("/<int:session_id>/delete", methods=["POST"])
+@role_required("INSTRUCTOR", "ADMIN")
 def delete_session(session_id):
+    session = query(q.GET_SESSION, (session_id,), one=True)
+    if session is None:
+        abort(404)
+    _require_owner(session)
     try:
         deleted = execute(q.DELETE_SESSION, (session_id,))
     except pgerr.ForeignKeyViolation:

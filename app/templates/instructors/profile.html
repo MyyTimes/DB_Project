@@ -13,10 +13,13 @@
         <h1 class="h3 mb-1">{{ i.full_name }}</h1>
         <p class="text-body-secondary mb-0">{{ i.expertise }} · instructor since {{ i.approved_at.strftime('%d.%m.%Y') }}</p>
     </div>
+    {% set can_manage = g.role == 'ADMIN' or (g.user_id and g.user_id == i.user_id) %}
+    {% if can_manage %}
     <div class="text-nowrap">
         <a class="btn btn-outline-secondary" href="{{ url_for('instructors.dashboard', user_id=i.user_id) }}">Dashboard</a>
         <a class="btn btn-outline-primary" href="{{ url_for('instructors.edit_instructor', user_id=i.user_id) }}">Edit profile</a>
     </div>
+    {% endif %}
 </div>
 
 <div class="row g-4">
@@ -42,8 +45,10 @@
                         {% else %}no upcoming lessons{% endif %}
                     </div>
                 </div>
+                {% if can_manage %}
                 <a class="btn btn-sm btn-outline-primary text-nowrap"
                    href="{{ url_for('sessions.create_session', workshop_id=w.workshop_id) }}">Add session</a>
+                {% endif %}
             </div>
             {% endfor %}
         </div>

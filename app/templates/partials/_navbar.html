@@ -37,8 +37,11 @@
 
             <ul class="navbar-nav align-items-lg-center">
                 {% if g.user_id %}
-                {% if has_endpoint('bookings.my_bookings') and g.user_id %}
+                {% if has_endpoint('bookings.my_bookings') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('bookings.my_bookings') }}">My bookings</a></li>
+                {% endif %}
+                {% if g.role == 'INSTRUCTOR' and has_endpoint('instructors.dashboard') %}
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('instructors.dashboard', user_id=g.user_id) }}">My dashboard</a></li>
                 {% endif %}
                 {% if has_endpoint('waitlist.my_waitlist') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('waitlist.my_waitlist') }}">My waitlist</a></li>

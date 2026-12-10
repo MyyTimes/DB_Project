@@ -18,6 +18,7 @@
             {% else %}{{ s.instructor_name }}{% endif %}
         </p>
     </div>
+    {% if g.role == 'ADMIN' or (g.user_id and g.user_id == s.instructor_id) %}
     <div class="text-nowrap">
         <a class="btn btn-outline-primary" href="{{ url_for('sessions.edit_session', session_id=s.session_id) }}">Edit</a>
         <form class="d-inline" method="post" action="{{ url_for('sessions.delete_session', session_id=s.session_id) }}"
@@ -25,6 +26,7 @@
             <button class="btn btn-outline-danger" type="submit">Delete</button>
         </form>
     </div>
+    {% endif %}
 </div>
 
 <div class="row g-3 mb-4">
