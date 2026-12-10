@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}Write a review{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Write a review</h1>
+<p class="text-body-secondary">{{ booking.title }} · {{ booking.group_name }}</p>
+
+<form method="post" class="col-lg-6" novalidate>
+    <div class="mb-3">
+        <label class="form-label" for="rating">Rating</label>
+        <select class="form-select {{ error_class(errors, 'rating') }}" id="rating" name="rating">
+            <option value="">Choose…</option>
+            {% for r in [5, 4, 3, 2, 1] %}
+            <option value="{{ r }}" {{ 'selected' if form.get('rating') == r }}>{{ r }} / 5</option>
+            {% endfor %}
+        </select>
+        {{ field_error(errors, 'rating') }}
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="comment">Comment (optional)</label>
+        <textarea class="form-control {{ error_class(errors, 'comment') }}" id="comment" name="comment"
+                  rows="4" maxlength="1000">{{ form.get('comment') or '' }}</textarea>
+        {{ field_error(errors, 'comment') }}
+    </div>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="is_anonymous" name="is_anonymous" value="1"
+               {{ 'checked' if form.get('is_anonymous') }}>
+        <label class="form-check-label" for="is_anonymous">Post anonymously (your name is not shown)</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Save review</button>
+    <a class="btn btn-link" href="{{ url_for('reviews.my_reviews') }}">Cancel</a>
+</form>
+{% endblock %}
