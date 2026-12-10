@@ -261,3 +261,19 @@ BEGIN;
 SET LOCAL ROLE fabersql_app;
 UPDATE audit_logs SET new_status = 'CANCELLED' WHERE log_id = (SELECT MIN(log_id) FROM audit_logs);
 ROLLBACK;
+
+-- ===== archiving, NFR-08 (Muhammed Yusuf) =====
+
+-- Rule: Archiving is a maintenance job for the database owner; the web app cannot run it
+-- Expected: permission denied for procedure archive_old_sessions
+BEGIN;
+SET LOCAL ROLE fabersql_app;
+CALL archive_old_sessions(INTERVAL '6 months');
+ROLLBACK;
+
+-- Rule: The archive is a frozen history; the web app may read it but not change it
+-- Expected: permission denied for table bookings_archive
+BEGIN;
+SET LOCAL ROLE fabersql_app;
+DELETE FROM bookings_archive;
+ROLLBACK;
