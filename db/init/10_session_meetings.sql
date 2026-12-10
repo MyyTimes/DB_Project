@@ -15,7 +15,9 @@ CREATE TABLE session_meetings (
         ON DELETE CASCADE,
     CONSTRAINT ck_session_meetings_time CHECK (end_time > start_time),
     -- also serves as the index for the session_id foreign key
-    CONSTRAINT uq_session_meetings_start UNIQUE (session_id, start_time)
+    CONSTRAINT uq_session_meetings_start UNIQUE (session_id, start_time),
+    -- target of the composite FK from meeting_attendance
+    CONSTRAINT uq_session_meetings_id_session UNIQUE (meeting_id, session_id)
 );
 
 CREATE INDEX idx_session_meetings_start ON session_meetings (start_time);
