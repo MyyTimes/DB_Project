@@ -1,10 +1,10 @@
 -- Q-04 · Coupon performance (Eren) · FR-12, FR-13
--- Status: updated for EO-1 (uses bookings.list_price snapshot instead of current workshops.price).
+-- Status: updated for EO-1 (uses coupons.base_price snapshot instead of current workshops.price).
 --         Left for M3: GET /instructor/coupons/report, filtered to the logged-in instructor.
 SELECT c.coupon_id, c.code, w.title,
        COUNT(b.booking_id) FILTER (WHERE b.status = 'CONFIRMED')                    AS uses,
        COALESCE(SUM(p.amount), 0)                                                   AS revenue,
-       COALESCE(SUM(b.list_price - b.final_price) FILTER (WHERE b.status = 'CONFIRMED'), 0) AS total_discount,
+       COALESCE(SUM(c.base_price - b.final_price) FILTER (WHERE b.status = 'CONFIRMED'), 0) AS total_discount,
        ROUND(c.used_count * 100.0 / c.usage_limit, 2)                               AS usage_rate_pct,
        CASE WHEN c.valid_until < NOW()          THEN 'EXPIRED'
             WHEN c.used_count >= c.usage_limit  THEN 'USED UP'

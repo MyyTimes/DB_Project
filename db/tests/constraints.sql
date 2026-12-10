@@ -54,15 +54,15 @@ ROLLBACK;
 -- Rule: a percent discount cannot exceed 100
 -- Expected: violates check constraint "chk_coupons_percent"
 BEGIN;
-INSERT INTO coupons (workshop_id, code, discount_type, discount_value, usage_limit, valid_until)
-SELECT MIN(workshop_id), 'TEST150', 'PERCENT', 150, 10, NOW() + INTERVAL '1 day' FROM workshops;
+INSERT INTO coupons (workshop_id, code, discount_type, discount_value, base_price, usage_limit, valid_until)
+SELECT MIN(workshop_id), 'TEST150', 'PERCENT', 150, 1000.00, 10, NOW() + INTERVAL '1 day' FROM workshops;
 ROLLBACK;
 
 -- Rule: coupon codes are unique across the whole table
 -- Expected: duplicate key value violates unique constraint "uq_coupons_code"
 BEGIN;
-INSERT INTO coupons (workshop_id, code, discount_type, discount_value, usage_limit, valid_until)
-SELECT workshop_id, code, 'FIXED', 10, 10, NOW() + INTERVAL '1 day' FROM coupons LIMIT 1;
+INSERT INTO coupons (workshop_id, code, discount_type, discount_value, base_price, usage_limit, valid_until)
+SELECT workshop_id, code, 'FIXED', 10, 1000.00, 10, NOW() + INTERVAL '1 day' FROM coupons LIMIT 1;
 ROLLBACK;
 
 -- Rule: a coupon cannot be used more than its limit
