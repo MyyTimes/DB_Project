@@ -1,0 +1,149 @@
+"""Raw SQL for bookings, payments, attendance and certificates (Eren Kadir Çevik) """
+
+_SESSION = """
+    SELECT s.session_id, s.group_name, s.capacity, s.remaining_capacity,
+           w.workshop_id, w.title, w.price, w.instructor_id,
+           (SELECT MIN(m.start_time) FROM session_meetings m
+             WHERE m.session_id = s.session_id) AS first_start,
+           COALESCE((SELECT MIN(m.start_time) FROM session_meetings m
+                      WHERE m.session_id = s.session_id) > NOW(), FALSE) AS is_open
+    FROM sessions s
+    JOIN workshops w  ON w.workshop_id = s.workshop_id
+    JOIN categories c ON c.category_id = w.category_id
+    WHERE s.session_id = %s AND NOT w.is_deleted AND NOT c.is_deleted
+"""
+SESSION_INFO = _SESSION
+LOCK_SESSION = _SESSION + " FOR UPDATE OF s"
+LOCK_SESSION_ROW = "SELECT 1 FROM sessions WHERE session_id = %s FOR UPDATE"
+
+USER_CAN_BOOK = "SELECT 1 FROM users WHERE user_id = %s AND NOT is_banned AND NOT is_deleted"
+
+# M2 Section 8: a seat held for a NOTIFIED user expires after 24 hours
+EXPIRE_HELD = """
+    UPDATE waitlist_entries SET status = 'EXPIRED'
+    WHERE session_id = %s AND status = 'NOTIFIED'
+      AND notified_at < NOW() - INTERVAL '24 hours'
+    RETURNING waitlist_id
+"""
+TAKE_HELD_SEAT = """
+    DELETE FROM waitlist_entries
+    WHERE session_id = %s AND user_id = %s AND status = 'NOTIFIED'
+    RETURNING waitlist_id
+"""
+# conditional UPDATE: no row back = the group is full (two people can never get the last seat)
+TAKE_FREE_SEAT = """
+    UPDATE sessions SET remaining_capacity = remaining_capacity - 1
+    WHERE session_id = %s AND remaining_capacity > 0
+    RETURNING remaining_capacity
+"""
+FREE_SEAT = "UPDATE sessions SET remaining_capacity = remaining_capacity + 1 WHERE session_id = %s"
+
+INSERT_BOOKING = """
+    INSERT INTO bookings (user_id, session_id, coupon_id, list_price, final_price)
+    VALUES (%(user_id)s, %(session_id)s, %(coupon_id)s, %(list_price)s, %(final_price)s)
+    RETURNING booking_id
+"""
+INSERT_PAYMENT = """
+    INSERT INTO payments (booking_id, amount, payment_method, status)
+    VALUES (%s, %s, %s, %s)
+    RETURNING payment_id
+"""
+SET_BOOKING_STATUS = "UPDATE bookings SET status = %s WHERE booking_id = %s"
+
+# lock_and_apply_coupon (PR #36) already added 1; a rejected payment gives the use back
+COUPON_RETURN = "UPDATE coupons SET used_count = used_count - 1 WHERE coupon_id = %s"
+
+MY_BOOKINGS = """
+    SELECT b.booking_id, b.status, b.list_price, b.final_price, b.booked_at, b.is_attended,
+           s.session_id, s.group_name, w.title,
+           MIN(m.start_time) AS first_start, MAX(m.end_time) AS last_end,
+           p.status AS payment_status, c.certificate_code,
+           (b.status <> 'CANCELLED' AND NOT b.is_attended AND MIN(m.start_time) > NOW()) AS can_cancel
+    FROM bookings b
+    JOIN sessions s          ON s.session_id  = b.session_id
+    JOIN workshops w         ON w.workshop_id = s.workshop_id
+    JOIN session_meetings m  ON m.session_id  = s.session_id
+    LEFT JOIN payments p     ON p.booking_id  = b.booking_id
+    LEFT JOIN certificates c ON c.booking_id  = b.booking_id
+    WHERE b.user_id = %s
+    GROUP BY b.booking_id, s.session_id, w.workshop_id, p.payment_id, c.certificate_id
+    ORDER BY first_start DESC
+"""
+LOCK_BOOKING = """
+    SELECT b.booking_id, b.session_id, b.status, b.is_attended,
+           COALESCE((SELECT MIN(m.start_time) FROM session_meetings m
+                      WHERE m.session_id = b.session_id) > NOW(), FALSE) AS is_open
+    FROM bookings b
+    WHERE b.booking_id = %s AND b.user_id = %s
+    FOR UPDATE
+"""
+REFUND = """
+    UPDATE payments SET status = 'REFUNDED'
+    WHERE booking_id = %s AND status = 'APPROVED'
+    RETURNING payment_id
+"""
+
+# ---------------------------------------------------------------- attendance and certificates (FR-14)
+SESSION_HEAD = """
+    SELECT s.session_id, s.group_name, w.title, w.instructor_id,
+           (SELECT MAX(end_time) FROM session_meetings m WHERE m.session_id = s.session_id) < NOW() AS finished
+    FROM sessions s JOIN workshops w ON w.workshop_id = s.workshop_id
+    WHERE s.session_id = %s
+"""
+MEETINGS = """
+    SELECT meeting_id, start_time, end_time, start_time <= NOW() AS started
+    FROM session_meetings WHERE session_id = %s ORDER BY start_time
+"""
+ATTENDANCE_SHEET = """
+    SELECT b.booking_id, u.full_name, a.is_present
+    FROM bookings b
+    JOIN users u ON u.user_id = b.user_id
+    LEFT JOIN meeting_attendance a ON a.booking_id = b.booking_id AND a.meeting_id = %(meeting_id)s
+    WHERE b.session_id = %(session_id)s AND b.status = 'CONFIRMED'
+    ORDER BY u.full_name
+"""
+# the composite FK rejects a lesson of another group; the EXISTS rejects a lesson that has not started
+UPSERT_ATTENDANCE = """
+    INSERT INTO meeting_attendance (booking_id, meeting_id, session_id, is_present, marked_by)
+    SELECT b.booking_id, %(meeting_id)s, b.session_id, %(is_present)s, %(marked_by)s
+    FROM bookings b
+    WHERE b.booking_id = %(booking_id)s AND b.session_id = %(session_id)s AND b.status = 'CONFIRMED'
+      AND EXISTS (SELECT 1 FROM session_meetings m
+                  WHERE m.meeting_id = %(meeting_id)s AND m.start_time <= NOW())
+    ON CONFLICT (booking_id, meeting_id)
+    DO UPDATE SET is_present = EXCLUDED.is_present, marked_by = EXCLUDED.marked_by, marked_at = NOW()
+"""
+ATTENDANCE_SUMMARY = """
+    SELECT b.booking_id, u.full_name, t.lessons,
+           COUNT(a.booking_id) FILTER (WHERE a.is_present) AS came,
+           ROUND(100.0 * COUNT(a.booking_id) FILTER (WHERE a.is_present) / NULLIF(t.lessons, 0)) AS pct,
+           c.certificate_code
+    FROM bookings b
+    JOIN users u ON u.user_id = b.user_id
+    CROSS JOIN (SELECT COUNT(*) AS lessons FROM session_meetings WHERE session_id = %(sid)s) t
+    LEFT JOIN meeting_attendance a ON a.booking_id = b.booking_id
+    LEFT JOIN certificates c       ON c.booking_id = b.booking_id
+    WHERE b.session_id = %(sid)s AND b.status = 'CONFIRMED'
+    GROUP BY b.booking_id, u.full_name, t.lessons, c.certificate_code
+    ORDER BY u.full_name
+"""
+# is_attended only ever goes FALSE -> TRUE, so an issued certificate never loses its basis
+REFRESH_ATTENDED = """
+    UPDATE bookings b SET is_attended = TRUE
+    FROM (SELECT COUNT(*) AS lessons, MAX(end_time) AS ended
+          FROM session_meetings WHERE session_id = %(sid)s) t,
+         (SELECT booking_id, COUNT(*) FILTER (WHERE is_present) AS came
+          FROM meeting_attendance WHERE session_id = %(sid)s
+          GROUP BY booking_id) p
+    WHERE b.booking_id = p.booking_id
+      AND b.status = 'CONFIRMED' AND NOT b.is_attended
+      AND t.ended < NOW() AND p.came >= 0.8 * t.lessons
+"""
+ISSUE_CERTIFICATES = """
+    INSERT INTO certificates (booking_id, certificate_code)
+    SELECT b.booking_id, UPPER(SUBSTR(MD5(b.booking_id::text || clock_timestamp()::text), 1, 12))
+    FROM bookings b
+    WHERE b.session_id = %(sid)s AND b.status = 'CONFIRMED' AND b.is_attended
+      AND NOT EXISTS (SELECT 1 FROM certificates c WHERE c.booking_id = b.booking_id)
+    RETURNING booking_id, certificate_code
+"""

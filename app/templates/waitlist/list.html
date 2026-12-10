@@ -25,9 +25,13 @@
             </td>
             <td>{% if e.position %}{{ e.position }} of {{ e.queue_length }}{% else %}–{% endif %}</td>
             <td class="text-nowrap">{{ e.joined_local.strftime('%d.%m.%Y %H:%M') }}</td>
-            <td class="text-end">
+             <td class="text-end text-nowrap">
+                {% if e.status == 'NOTIFIED' and has_endpoint('bookings.create_booking') %}
+                <a class="btn btn-sm btn-success me-1"
+                   href="{{ url_for('bookings.create_booking', session_id=e.session_id) }}">Book now</a>
+                {% endif %}
                 <form method="post" action="{{ url_for('waitlist.leave_waitlist', waitlist_id=e.waitlist_id) }}"
-                      data-confirm="Leave the waitlist for {{ e.title }}?">
+                      data-confirm="Leave the waitlist for {{ e.title }}?" class="d-inline">
                     <button class="btn btn-sm btn-outline-danger" type="submit">Leave</button>
                 </form>
             </td>

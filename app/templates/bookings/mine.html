@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">My bookings</h1>
+{% if not rows %}<p class="text-body-secondary">No bookings yet.</p>{% else %}
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>Workshop</th><th>Group</th><th>Starts</th><th>Status</th><th>Paid</th><th>Certificate</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.title }}</td><td>{{ r.group_name }}</td>
+    <td>{{ r.first_start.strftime('%d %b %Y') }}</td>
+    <td><span class="badge text-bg-{{ {'CONFIRMED':'success','PENDING':'warning','CANCELLED':'secondary'}[r.status] }}">{{ r.status }}</span></td>
+    <td>{{ r.final_price }} TRY{% if r.final_price < r.list_price %} <s class="text-body-secondary">{{ r.list_price }}</s>{% endif %}
+        {% if r.payment_status %}<br><small>{{ r.payment_status }}</small>{% endif %}</td>
+    <td>{{ r.certificate_code or '' }}</td>
+    <td>{% if r.can_cancel %}
+      <form method="post" action="{{ url_for('bookings.cancel_booking', booking_id=r.booking_id) }}"
+            data-confirm="Cancel this booking? The payment is refunded.">
+        <button class="btn btn-sm btn-outline-danger">Cancel</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody></table></div>
+{% endif %}
+{% endblock %}
