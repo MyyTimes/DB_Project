@@ -25,8 +25,9 @@ BEGIN;
 UPDATE sessions SET remaining_capacity = remaining_capacity - 1
 WHERE session_id = :sid AND remaining_capacity > 0;
 
-INSERT INTO bookings (user_id, session_id, final_price)
-SELECT :uid, s.session_id, w.price
+INSERT INTO bookings (user_id, session_id, list_price, final_price)
+SELECT :uid, s.session_id, w.price, w.price     --(list_price, final_price)
+                                                -- no coupon: final_price = list_price
 FROM sessions s JOIN workshops w ON w.workshop_id = s.workshop_id
 WHERE s.session_id = :sid
 RETURNING booking_id \gset
