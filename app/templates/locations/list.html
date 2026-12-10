@@ -3,7 +3,9 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">Locations</h1>
+    {% if g.role in ('INSTRUCTOR', 'ADMIN') %}
     <a class="btn btn-primary" href="{{ url_for('locations.create_location') }}">Add location</a>
+    {% endif %}
 </div>
 
 <form class="row g-2 mb-3" method="get">
@@ -33,11 +35,13 @@
             <td class="small text-body-secondary">{{ l.address }}</td>
             <td class="text-end">{{ l.session_count }}</td>
             <td class="text-end text-nowrap">
+                {% if g.role == 'ADMIN' %}
                 <a class="btn btn-sm btn-outline-primary" href="{{ url_for('locations.edit_location', location_id=l.location_id) }}">Edit</a>
                 <form class="d-inline" method="post" action="{{ url_for('locations.delete_location', location_id=l.location_id) }}"
                       data-confirm="Delete {{ l.venue_name }}?">
                     <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
                 </form>
+                {% endif %}
             </td>
         </tr>
     {% endfor %}

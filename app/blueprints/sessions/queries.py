@@ -112,6 +112,7 @@ LIST_WORKSHOP_CHOICES = """
     FROM workshops w
     JOIN users u ON u.user_id = w.instructor_id
     WHERE w.is_deleted = FALSE
+      AND (%(is_admin)s OR w.instructor_id = %(user_id)s)   -- instructors see only their own
     ORDER BY w.title
 """
 
@@ -128,7 +129,8 @@ LIST_CITIES = "SELECT DISTINCT city FROM locations ORDER BY city"
 GET_WORKSHOP_FOR_SCHEDULING = """
     SELECT workshop_id, instructor_id, duration_minutes
     FROM workshops
-    WHERE workshop_id = %s AND is_deleted = FALSE
+    WHERE workshop_id = %(workshop_id)s AND is_deleted = FALSE
+      AND (%(is_admin)s OR instructor_id = %(user_id)s)    -- only the owner (or an admin) schedules
 """
 
 # Serialises scheduling per instructor: two requests for the same instructor cannot

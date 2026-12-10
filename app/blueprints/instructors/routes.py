@@ -1,14 +1,15 @@
 from decimal import Decimal
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, g, redirect, render_template, request, url_for
 
+from app.auth import login_required
 from app.database import execute, query
 
 from . import bp
 from . import queries as q
 
-# NOTE (M4): edit and dashboard will be limited to the instructor themself (and admins)
-# once login exists. In M3 the instructor is chosen by the user_id in the URL.
+# The public profile and list are open to everyone. Editing the profile and the earnings
+# dashboard are only for the instructor themself and for admins.
 
 
 def _get_instructor_or_404(user_id):
@@ -16,6 +17,11 @@ def _get_instructor_or_404(user_id):
     if instructor is None:
         abort(404)
     return instructor
+
+
+def _require_self_or_admin(user_id):
+    if g.role != "ADMIN" and g.user_id != user_id:
+        abort(403)
 
 
 @bp.route("/")
@@ -31,7 +37,9 @@ def instructor_profile(user_id):
 
 
 @bp.route("/<int:user_id>/edit", methods=["GET", "POST"])
+@login_required
 def edit_instructor(user_id):
+    _require_self_or_admin(user_id)
     instructor = _get_instructor_or_404(user_id)
     form, errors = instructor, {}
 
@@ -61,8 +69,10 @@ def edit_instructor(user_id):
 
 
 @bp.route("/<int:user_id>/dashboard")
+@login_required
 def dashboard(user_id):
     """Q-02: earnings, bookings, occupancy and rating per workshop, plus totals."""
+    _require_self_or_admin(user_id)
     instructor = _get_instructor_or_404(user_id)
     rows = query(q.INSTRUCTOR_DASHBOARD, {"instructor_id": user_id})
 
