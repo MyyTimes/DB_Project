@@ -42,3 +42,24 @@ DELETE_REVIEW = """
       AND b.booking_id = r.booking_id
       AND b.user_id = %s
 """
+
+GET_MY_REVIEW = """
+    SELECT r.review_id, r.rating, r.comment, r.is_anonymous, w.title, s.group_name
+    FROM reviews r
+    JOIN bookings b  ON b.booking_id = r.booking_id
+    JOIN sessions s  ON s.session_id = b.session_id
+    JOIN workshops w ON w.workshop_id = s.workshop_id
+    WHERE r.review_id = %s
+      AND b.user_id = %s
+"""
+
+UPDATE_REVIEW = """
+    UPDATE reviews r
+    SET rating = %(rating)s,
+        comment = %(comment)s,
+        is_anonymous = %(is_anonymous)s
+    FROM bookings b
+    WHERE r.review_id = %(review_id)s
+      AND b.booking_id = r.booking_id
+      AND b.user_id = %(user_id)s
+"""

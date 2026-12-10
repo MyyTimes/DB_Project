@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "partials/_form_errors.html" import field_error, error_class %}
-{% block title %}Write a review{% endblock %}
+{% block title %}{{ 'Edit your review' if editing else 'Write a review' }}{% endblock %}
 {% block content %}
-<h1 class="h3 mb-1">Write a review</h1>
+<h1 class="h3 mb-1">{{ 'Edit your review' if editing else 'Write a review' }}</h1>
 <p class="text-body-secondary">{{ booking.title }} · {{ booking.group_name }}</p>
 
 <form method="post" class="col-lg-6" novalidate>
