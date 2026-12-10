@@ -13,8 +13,8 @@ from seed import seed_bookings
 TABLES = [
     "users", "instructor_applications", "audit_logs", "categories",
     "instructors", "locations", "workshops", "workshop_media", "coupons",
-    "sessions", "session_meetings", "bookings", "payments", "certificates",
-    "waitlist_entries", "reviews",
+    "sessions", "session_meetings", "bookings", "payments", "certificates", 
+    "meeting_attendance", "waitlist_entries", "reviews",
 ]
 def main():
     ap = argparse.ArgumentParser()
