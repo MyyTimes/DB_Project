@@ -54,7 +54,8 @@ LIST_WORKSHOP_SESSIONS = """
     WHERE s.workshop_id = %s
     GROUP BY s.session_id, s.capacity, s.remaining_capacity,
              l.venue_name, l.city, l.district
-    ORDER BY first_meeting_at ASC NULLS LAST, s.session_id
+    HAVING MIN(sm.start_time) > NOW()
+    ORDER BY first_meeting_at ASC, s.session_id
 """
 
 LIST_WORKSHOP_REVIEWS = """
