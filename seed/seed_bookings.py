@@ -90,6 +90,7 @@ def seed(cur, small=False):
                 used[coupon[0]] += 1
 
     seed_attendance(cur)
+    seed_q10_completers(cur, small=small)
     
     # certificates for attended bookings, issued the day after the last meeting
     cur.execute("""SELECT b.booking_id, MAX(m.end_time)
@@ -150,3 +151,117 @@ def seed_attendance(cur):
         WHERE c.booking_id = b.booking_id AND t.session_id = b.session_id
           AND b.status = 'CONFIRMED' AND t.ended < %s
           AND c.n >= 0.8 * t.lessons""", (NOW,))
+
+
+def seed_q10_completers(cur, small=False):
+    """Ensure 2-3 active users have attended every active subcategory of a main category
+    so Q-10 (relational division) returns real rows on seeded data."""
+    n_completers = 2 if small else 3
+    cur.execute("""
+        SELECT user_id
+        FROM users
+        WHERE role = 'USER' AND NOT is_banned AND NOT is_deleted
+        ORDER BY (email = 'user@fabersql.test') DESC, user_id
+        LIMIT %s""", (n_completers,))
+    completers = [r[0] for r in cur.fetchall()]
+    if not completers:
+        return
+
+    cur.execute("""
+        SELECT category_id
+        FROM categories
+        WHERE parent_id IS NULL AND NOT is_deleted
+        ORDER BY category_id""")
+    main_cats = [r[0] for r in cur.fetchall()]
+
+    for idx, uid in enumerate(completers):
+        # Rotate starting main category so completers span different main categories when possible.
+        ordered_mains = main_cats[idx % len(main_cats):] + main_cats[:idx % len(main_cats)]
+        for mc_id in ordered_mains:
+            cur.execute("""
+                SELECT category_id
+                FROM categories
+                WHERE parent_id = %s AND NOT is_deleted
+                ORDER BY category_id""", (mc_id,))
+            subs = [r[0] for r in cur.fetchall()]
+            if not subs:
+                continue
+
+            # For each subcategory, check whether the user already attended one or pick an open finished session.
+            plan = []
+            feasible = True
+            for sub_id in subs:
+                cur.execute("""
+                    SELECT 1
+                    FROM bookings b
+                    JOIN sessions s  ON s.session_id  = b.session_id
+                    JOIN workshops w ON w.workshop_id = s.workshop_id
+                    WHERE b.user_id = %s
+                      AND b.status = 'CONFIRMED'
+                      AND b.is_attended = TRUE
+                      AND w.category_id = %s
+                    LIMIT 1""", (uid, sub_id))
+                if cur.fetchone():
+                    continue
+
+                cur.execute("""
+                    SELECT s.session_id, w.price, w.instructor_id, MIN(m.start_time)
+                    FROM sessions s
+                    JOIN workshops w        ON w.workshop_id = s.workshop_id
+                    JOIN session_meetings m ON m.session_id  = s.session_id
+                    WHERE w.category_id = %s
+                      AND NOT w.is_deleted
+                      AND w.instructor_id <> %s
+                      AND NOT EXISTS (
+                          SELECT 1 FROM bookings b
+                          WHERE b.user_id = %s AND b.session_id = s.session_id
+                            AND b.status <> 'CANCELLED'
+                      )
+                      AND (
+                          SELECT COUNT(*) FROM bookings b
+                          WHERE b.session_id = s.session_id
+                            AND b.status IN ('PENDING', 'CONFIRMED')
+                      ) < s.capacity
+                    GROUP BY s.session_id, s.capacity, w.price, w.instructor_id
+                    HAVING MAX(m.end_time) < %s
+                    ORDER BY s.session_id
+                    LIMIT 1""", (sub_id, uid, uid, NOW))
+                row = cur.fetchone()
+                if row is None:
+                    feasible = False
+                    break
+                plan.append(row)
+
+            if not feasible:
+                continue
+
+            for sid, price, instr, first_start in plan:
+                booked_at = min(first_start - timedelta(days=5), NOW - timedelta(days=1))
+                paid_at = booked_at + timedelta(minutes=10)
+                cur.execute("""
+                    INSERT INTO bookings (user_id, session_id, coupon_id, status,
+                                          list_price, final_price, is_attended, booked_at)
+                    VALUES (%s, %s, NULL, 'CONFIRMED', %s, %s, TRUE, %s)
+                    RETURNING booking_id""", (uid, sid, price, price, booked_at))
+                bid = cur.fetchone()[0]
+                log_status_change(cur, "bookings", bid, None, "PENDING", uid, booked_at)
+
+                cur.execute("""
+                    INSERT INTO payments (booking_id, amount, payment_method, status, paid_at)
+                    VALUES (%s, %s, %s, 'APPROVED', %s)
+                    RETURNING payment_id""", (bid, price, random.choice(METHODS), paid_at))
+                pid = cur.fetchone()[0]
+                log_status_change(cur, "payments", pid, None, "APPROVED", uid, paid_at)
+                log_status_change(cur, "bookings", bid, "PENDING", "CONFIRMED", None, paid_at)
+
+                cur.execute("""
+                    SELECT meeting_id, end_time
+                    FROM session_meetings
+                    WHERE session_id = %s
+                    ORDER BY start_time""", (sid,))
+                att_rows = [(bid, mid, sid, True, instr, ended) for mid, ended in cur.fetchall()]
+                execute_values(cur, """
+                    INSERT INTO meeting_attendance
+                        (booking_id, meeting_id, session_id, is_present, marked_by, marked_at)
+                    VALUES %s""", att_rows)
+            break
