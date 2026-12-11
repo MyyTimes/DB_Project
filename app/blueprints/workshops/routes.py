@@ -122,21 +122,37 @@ def workshop_detail(workshop_id):
 @role_required("INSTRUCTOR", "ADMIN")
 def create_workshop():
     categories = query(q.LIST_CATEGORIES)
+    # An admin has no instructor profile, so they create the workshop for a chosen instructor.
+    instructors = query(q.LIST_ACTIVE_INSTRUCTORS) if g.role == "ADMIN" else []
     form, errors = {}, {}
 
     if request.method == "POST":
         form, errors, cleaned = _read_workshop_form(categories)
+
+        instructor_id = g.user_id
+        if g.role == "ADMIN":
+            raw_instructor = request.form.get("instructor_id", "").strip()
+            form["instructor_id"] = raw_instructor
+            if raw_instructor not in {str(i["user_id"]) for i in instructors}:
+                errors["instructor_id"] = "Please select an instructor."
+            else:
+                instructor_id = int(raw_instructor)
+
         if not errors:
             try:
-                row = execute(q.INSERT_WORKSHOP, {**cleaned, "instructor_id": g.user_id})
+                row = execute(q.INSERT_WORKSHOP, {**cleaned, "instructor_id": instructor_id})
             except pgerr.CheckViolation as exc:
                 errors["title"] = f"Constraint error: {exc.diag.constraint_name}"
+            except pgerr.ForeignKeyViolation:
+                # fk_workshops_instructor: the owner must have an instructor profile
+                errors["instructor_id"] = "This account has no instructor profile, so it cannot own a workshop."
             else:
                 flash("Workshop created! You can now add cover photos or videos below.", "success")
                 return redirect(url_for(".edit_workshop", workshop_id=row["workshop_id"]))
 
     return (
-        render_template("workshops/form.html", form=form, errors=errors, categories=categories, workshop=None, media=[]),
+        render_template("workshops/form.html", form=form, errors=errors, categories=categories,
+                        instructors=instructors, workshop=None, media=[]),
         400 if errors else 200,
     )
 
