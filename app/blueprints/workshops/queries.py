@@ -18,6 +18,15 @@ LIST_CATEGORIES = """
     ORDER BY name
 """
 
+# Instructors an admin can create a workshop for: active INSTRUCTOR accounts with an instructor profile.
+LIST_ACTIVE_INSTRUCTORS = """
+    SELECT i.user_id, u.full_name
+    FROM instructors i
+    JOIN users u ON u.user_id = i.user_id
+    WHERE u.role = 'INSTRUCTOR' AND NOT u.is_banned AND NOT u.is_deleted
+    ORDER BY u.full_name, i.user_id
+"""
+
 GET_WORKSHOP_DETAIL = """
     SELECT w.workshop_id, w.instructor_id, w.category_id,
            w.title, w.description, w.price, w.duration_minutes, w.created_at,
