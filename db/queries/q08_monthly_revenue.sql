@@ -1,5 +1,5 @@
 -- Q-08 · Monthly revenue report by category (Eren Oğuz)
--- Related FRs: FR-14, FR-17
+-- Related FRs: FR-09, FR-13, FR-15
 -- Summarizes monthly approved revenue, refunded amounts, net revenue, booking counts,
 -- coupon usage rate, and average ticket size across workshop categories.
 -- Run: docker exec -i fabersql-db psql -U fabersql_owner -d fabersql < db/queries/q08_monthly_revenue.sql
