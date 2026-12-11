@@ -6,11 +6,11 @@ BBF 302E Database Systems, Fall 2026. Flask + PostgreSQL 16, raw SQL only.
 
 | Member | GitHub | Tables | Shared job |
 |---|---|---|---|
-| Eren Kadir Çevik (leader) | @erenkadircevik | bookings, payments, certificates | Repo, integration, submission |
-| Muhammed Yusuf Yıldız | @myytimes | instructors, locations, sessions, session_meetings | Flask platform |
-| Eren Oğuz | @erenogz | workshops, workshop_media, coupons | UI and search |
-| Eray Sezgin Sarıdağ | @szgneray | categories, waitlist_entries, reviews | Scheduling, constraint tests |
-| Ömer Faruk Kaya | @solomer | users, instructor_applications, audit_logs | Database build and seed |
+| Eren Kadir Çevik (leader) | @erenkadircevik | bookings, payments, certificates, meeting_attendance | Repo, integration, PR review / merge, submission |
+| Muhammed Yusuf Yıldız | @myytimes | instructors, locations, sessions, session_meetings, `*_archive` | Flask platform (Docker, app factory, DB pool), archiving |
+| Eren Oğuz | @erenogz | workshops, workshop_media, coupons | Shared UI layout |
+| Eray Sezgin Sarıdağ | @szgneray | categories, waitlist_entries, reviews | Search page, constraint tests |
+| Ömer Faruk Kaya | @solomer | users, instructor_applications, audit_logs | Auth / roles, `reset_db.py` and seed pipeline |
 
 ## Decisions
 1. PostgreSQL 16 in Docker (container `fabersql-db`)
@@ -72,14 +72,38 @@ app/database.py   query() / execute() / transaction() — the only way to talk t
 app/blueprints/   one package per feature: __init__.py (bp), routes.py, queries.py (SQL strings)
 app/templates/    base.html, partials/, errors/, <blueprint>/
 app/static/       css/, js/, img/, vendor/
+db/queries/       Q-01 – Q-11 report queries (owner, FRs and how to run them in each header)
+db/tests/         constraints.sql (rejected rows) and consistency.sql (cross-table checks, all 0)
+docs/             M2_revisions.md, evidence/,
+                  FaberSQL_ER_Diagram_M2.png (earlier ER diagram, before the M3 changes),
+                  FaberSQL_ER_Conceptual_M3.png (conceptual model, Chen / EER),
+                  FaberSQL_ER_Diagram_M3.png (relational schema as implemented in db/init)
 ```
 
-Adding your part: create `db/init/NN_<table>.sql`, create `app/blueprints/<name>/`
-(copy `main/` as a template), uncomment its line in `_register_blueprints` in `app/__init__.py`,
-put its templates in `app/templates/<name>/`.
+Adding a new part: create `db/init/NN_<table>.sql`, create `app/blueprints/<name>/`
+(copy `main/` as a template), import and register its blueprint in `_register_blueprints` in `app/__init__.py`,
+put its templates in `app/templates/<name>/`, and its report queries in `db/queries/qNN_<name>.sql`.
 
 ## Work plan
-(will be added)
+
+| Milestone | Status |
+|---|---|
+| M1: requirements (FR / NFR) | Done |
+| M2: ER design, relational schema, query plan | Done |
+| M3: schema in PostgreSQL, constraints and tests, seed data, Flask app with raw SQL, Q-01 – Q-11 | Done (changes from M2 in `docs/M2_revisions.md`) |
+| M4: remaining Flask pages, final report and demo | Planned |
+
+Planned for M4:
+
+| Member | Work |
+|---|---|
+| Eren Kadir Çevik | Flask page for Q-07 on the attendance page; booking / payment history report for admins; payment edge cases (retry after a rejected payment) |
+| Muhammed Yusuf Yıldız | Schedule the archiving job; editing the lessons of an existing group; Q-02 filters by date range |
+| Eren Oğuz | Flask report pages for Q-04 and Q-08; media upload instead of URLs |
+| Eray Sezgin Sarıdağ | Notification of the next waiting user in the UI; Flask page for Q-09 |
+| Ömer Faruk Kaya | Audit log viewer for admins; Flask page for Q-10; password reset |
+
+Every change goes through a pull request to `main` and is reviewed before merge.
 
 
 
