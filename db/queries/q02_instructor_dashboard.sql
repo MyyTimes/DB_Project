@@ -1,7 +1,6 @@
 -- Q-02 · Instructor dashboard (Muhammed Yusuf) · per-workshop sessions, bookings, earnings, occupancy, rating
 -- Status: runs on seed data and is used by GET /instructors/<id>/dashboard
 --         (app/blueprints/instructors/queries.py, INSTRUCTOR_DASHBOARD).
---         Bookings, payments and reviews columns stay 0 / NULL until their seed is added.
 -- The script picks the instructor with the most active workshops; in the app it is the logged-in instructor.
 SELECT instructor_id AS iid
 FROM workshops WHERE NOT is_deleted

@@ -1,6 +1,7 @@
--- Q-04 · Coupon performance (Eren) · FR-12, FR-13
+-- Q-04 · Coupon performance (Eren Oğuz) · FR-12, FR-13
 -- Status: updated for EO-1 (uses coupons.base_price snapshot instead of current workshops.price).
---         Left for M3: GET /instructor/coupons/report, filtered to the logged-in instructor.
+-- Flask:  not used by a page yet (planned for M4: coupon report of the logged-in instructor,
+--         which turns on the WHERE line below).
 SELECT c.coupon_id, c.code, w.title,
        COUNT(b.booking_id) FILTER (WHERE b.status = 'CONFIRMED')                    AS uses,
        COALESCE(SUM(p.amount), 0)                                                   AS revenue,
