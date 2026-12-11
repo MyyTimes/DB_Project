@@ -1,0 +1,12 @@
+#!/bin/sh
+# Removes AI co-author trailers and "Generated with ..." lines from the commit message,
+# so only team members are listed as contributors on GitHub.
+# Enable once per clone:  git config core.hooksPath .githooks
+
+AI='(claude|anthropic|copilot|openai|codex|chatgpt|gpt|cursor|gemini|devin|aider|codeium|windsurf|tabnine)'
+MSG_FILE="$1"
+TMP="$MSG_FILE.tmp"
+
+grep -Eiv "^[[:space:]]*co-authored-by:.*$AI|generated (with|by) .*$AI" "$MSG_FILE" > "$TMP"
+mv "$TMP" "$MSG_FILE"
+exit 0

@@ -1,0 +1,41 @@
+name: No AI co-authors
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject commits with AI authors or co-author trailers
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          AI='claude|anthropic|copilot|openai|codex|chatgpt|gpt|cursor|gemini|devin|aider|codeium|windsurf|tabnine'
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            RANGE="$HEAD"
+          else
+            RANGE="$BASE..$HEAD"
+          fi
+          bad=0
+          for c in $(git rev-list "$RANGE"); do
+            who=$(git log -1 --format='%an <%ae>%n%cn <%ce>' "$c")
+            trailers=$(git log -1 --format='%B' "$c" | grep -Ei "^[[:space:]]*co-authored-by:" || true)
+            if echo "$who" | grep -Eqi "$AI" || echo "$trailers" | grep -Eqi "$AI"; then
+              echo "::error::Commit $c lists an AI as author or co-author:"
+              echo "$who"; echo "$trailers"
+              bad=1
+            fi
+          done
+          if [ "$bad" -ne 0 ]; then
+            echo "Remove the AI author/co-author lines (git commit --amend or rebase) and push again."
+            exit 1
+          fi
+          echo "No AI authors or co-authors found."
