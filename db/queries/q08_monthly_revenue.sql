@@ -11,18 +11,9 @@ SELECT
     COUNT(DISTINCT b.booking_id) FILTER (
         WHERE p.status = 'APPROVED' AND b.coupon_id IS NOT NULL
     )                                                                       AS coupon_used_bookings,
-    COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'APPROVED'), 0.00)      AS gross_revenue_try,
+    COALESCE(SUM(p.amount), 0.00)                                           AS gross_revenue_try,
     COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'REFUNDED'), 0.00)      AS refunded_amount_try,
-    COALESCE(
-        SUM(
-            CASE
-                WHEN p.status = 'APPROVED' THEN p.amount
-                WHEN p.status = 'REFUNDED' THEN -p.amount
-                ELSE 0
-            END
-        ),
-        0.00
-    )                                                                       AS net_revenue_try,
+    COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'APPROVED'), 0.00)      AS net_revenue_try,
     COALESCE(
         ROUND(AVG(p.amount) FILTER (WHERE p.status = 'APPROVED'), 2),
         0.00
