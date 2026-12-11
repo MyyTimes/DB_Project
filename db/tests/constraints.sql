@@ -85,6 +85,14 @@ SELECT workshop_id, 'https://example.com/x.jpg', 'IMAGE', TRUE
 FROM workshop_media WHERE is_thumbnail LIMIT 1;
 ROLLBACK;
 
+-- Rule: the same media URL cannot be attached to a workshop twice (partial key of the weak entity)
+-- Expected: duplicate key value violates unique constraint "uq_media_workshop_url"
+BEGIN;
+INSERT INTO workshop_media (workshop_id, media_url, media_type, is_thumbnail)
+SELECT workshop_id, media_url, media_type, FALSE
+FROM workshop_media WHERE NOT is_thumbnail LIMIT 1;
+ROLLBACK;
+
 -- ===== instructors / locations / sessions / session_meetings (Muhammed Yusuf) =====
 
 -- Rule: A user can have only one instructor profile (user_id is the primary key)
