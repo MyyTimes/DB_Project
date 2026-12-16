@@ -27,6 +27,12 @@
                 {% if has_endpoint('locations.list_locations') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('locations.list_locations') }}">Locations</a></li>
                 {% endif %}
+                {% if g.role in ('INSTRUCTOR', 'ADMIN') and has_endpoint('coupons.list_coupons') %}
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('coupons.list_coupons') }}">Coupons</a></li>
+                {% endif %}
+                {% if g.role == 'ADMIN' and has_endpoint('reports.revenue') %}
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('reports.revenue') }}">Revenue</a></li>
+                {% endif %}
                 {% if g.role == 'ADMIN' and has_endpoint('categories.list_categories') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('categories.list_categories') }}">Categories</a></li>
                 {% endif %}
