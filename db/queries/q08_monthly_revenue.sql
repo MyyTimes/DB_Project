@@ -3,7 +3,7 @@
 -- Summarizes monthly approved revenue, refunded amounts, net revenue, booking counts,
 -- coupon usage rate, and average ticket size across workshop categories.
 -- Run: docker exec -i fabersql-db psql -U fabersql_owner -d fabersql < db/queries/q08_monthly_revenue.sql
-
+-- Flask: used by /reports/revenue (app/blueprints/reports/routes.py)
 SELECT
     TO_CHAR(DATE_TRUNC('month', p.paid_at), 'YYYY-MM')                      AS revenue_month,
     c.name                                                                  AS category_name,

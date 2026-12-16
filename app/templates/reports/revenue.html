@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Monthly Revenue Report{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Monthly Revenue Report</h1>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-4">
+  <div class="col-md-4">
+    <label class="form-label">Month</label>
+    <select name="month" class="form-select">
+      <option value="">All Months</option>
+      {% for m in months %}
+        <option value="{{ m.revenue_month }}" {{ 'selected' if selected_month == m.revenue_month }}>
+          {{ m.revenue_month }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-4">
+    <label class="form-label">Category</label>
+    <select name="category_id" class="form-select">
+      <option value="">All Categories</option>
+      {% for c in categories %}
+        <option value="{{ c.category_id }}" {{ 'selected' if selected_category_id == c.category_id }}>
+          {{ c.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-4 d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('reports.revenue') }}" class="btn btn-outline-secondary">Reset</a>
+  </div>
+</form>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card border-0 bg-body-tertiary">
+      <div class="card-body">
+        <div class="text-muted small">Gross Revenue</div>
+        <div class="fs-5 fw-bold">{{ "%.2f"|format(totals.gross) }} TRY</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-0 bg-body-tertiary">
+      <div class="card-body">
+        <div class="text-muted small">Refunded</div>
+        <div class="fs-5 fw-bold text-danger">{{ "%.2f"|format(totals.refunded) }} TRY</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-0 bg-body-tertiary">
+      <div class="card-body">
+        <div class="text-muted small">Net Revenue</div>
+        <div class="fs-5 fw-bold text-success">{{ "%.2f"|format(totals.net) }} TRY</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-0 bg-body-tertiary">
+      <div class="card-body">
+        <div class="text-muted small">Approved Bookings (Coupon)</div>
+        <div class="fs-5 fw-bold">{{ totals.bookings }} <span class="text-muted fs-6">({{ totals.coupon_bookings }})</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Month</th>
+        <th>Category</th>
+        <th class="text-center">Approved Bookings</th>
+        <th class="text-center">Coupon Used</th>
+        <th class="text-end">Gross</th>
+        <th class="text-end">Refunded</th>
+        <th class="text-end">Net</th>
+        <th class="text-end">Avg Ticket</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="font-monospace">{{ r.revenue_month }}</td>
+        <td>{{ r.category_name }}</td>
+        <td class="text-center">{{ r.approved_bookings }}</td>
+        <td class="text-center">{{ r.coupon_used_bookings }}</td>
+        <td class="text-end">{{ "%.2f"|format(r.gross_revenue_try) }} TRY</td>
+        <td class="text-end text-danger">{{ "%.2f"|format(r.refunded_amount_try) }} TRY</td>
+        <td class="text-end fw-bold text-success">{{ "%.2f"|format(r.net_revenue_try) }} TRY</td>
+        <td class="text-end">{{ "%.2f"|format(r.avg_ticket_try) }} TRY</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="text-muted">No revenue records found for this filter.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
