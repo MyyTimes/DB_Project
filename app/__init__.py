@@ -41,6 +41,8 @@ def _register_blueprints(app):
     app.register_blueprint(workshops_bp, url_prefix="/workshops")
     from .blueprints.coupons import bp as coupons_bp           # Eren O.
     app.register_blueprint(coupons_bp, url_prefix="/coupons")
+    from .blueprints.reports import bp as reports_bp           # Eren O.
+    app.register_blueprint(reports_bp, url_prefix="/reports")
     from .blueprints.categories import bp as categories_bp     # Eray
     app.register_blueprint(categories_bp, url_prefix="/categories")
     from .blueprints.search import bp as search_bp             # Eray
