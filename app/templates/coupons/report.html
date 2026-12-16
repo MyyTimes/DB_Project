@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Coupon Performance Report{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Coupon Performance Report</h1>
+  <a href="{{ url_for('coupons.list_coupons') }}" class="btn btn-outline-secondary">← Back to Coupons</a>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Code</th>
+        <th>Workshop</th>
+        <th class="text-center">Confirmed Uses</th>
+        <th class="text-end">Revenue</th>
+        <th class="text-end">Total Discount</th>
+        <th class="text-end">Usage Rate</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="fw-bold font-monospace">{{ r.code }}</td>
+        <td>{{ r.title }}</td>
+        <td class="text-center">{{ r.uses }}</td>
+        <td class="text-end">{{ "%.2f"|format(r.revenue) }} TRY</td>
+        <td class="text-end">{{ "%.2f"|format(r.total_discount) }} TRY</td>
+        <td class="text-end">{{ r.usage_rate_pct }}%</td>
+        <td>
+          {% if r.state == 'ACTIVE' %}
+            <span class="badge bg-success">ACTIVE</span>
+          {% elif r.state == 'USED UP' %}
+            <span class="badge bg-warning text-dark">USED UP</span>
+          {% else %}
+            <span class="badge bg-secondary">EXPIRED</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-muted">No coupons found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

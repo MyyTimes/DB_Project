@@ -191,3 +191,10 @@ def delete_coupon(coupon_id):
 
     flash(f"Coupon '{coupon['code']}' deleted.", "success")
     return redirect(url_for(".list_coupons"))
+
+@bp.route("/report")
+@role_required("INSTRUCTOR", "ADMIN")
+def coupon_report():
+    instructor_id = None if g.role == "ADMIN" else g.user_id
+    rows = query(q.COUPON_PERFORMANCE, {"instructor_id": instructor_id})
+    return render_template("coupons/report.html", rows=rows)
