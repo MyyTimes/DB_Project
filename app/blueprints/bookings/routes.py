@@ -239,3 +239,13 @@ def issue_certificates(session_id):
     else:
         flash("No new certificates: the group has not finished, or nobody new reached 80 %.", "info")
     return redirect(url_for(".attendance", session_id=session_id))
+
+
+@bp.route("/groups")
+@role_required("INSTRUCTOR", "ADMIN")
+def my_groups():
+    """Q-03: finished groups with attendance and certificate counts, and who still waits for a certificate."""
+    params = {"iid": None if g.role == "ADMIN" else g.user_id}
+    groups = query(q.GROUP_SUMMARY, params)
+    waiting = query(q.WAITING_CERTIFICATES, params)
+    return render_template("bookings/groups.html", groups=groups, waiting=waiting)

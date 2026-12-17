@@ -9,16 +9,13 @@
 --              the limit, closest to the limit first, with the number of lessons they were short.
 --              Part B finds participants who missed 3 or more lessons in a row and whether they came
 --              back, the clearest sign that someone dropped out; an instructor can act on it early.
--- Flask:       not used by a page yet (planned for M4). Part A will be a section on the instructor's
---              attendance page, filtered to the instructor's own finished groups; Part B will warn the
---              instructor about participants with 3 or more absences in a row in their groups.
+-- Flask:       attendance page (bookings.attendance), filtered to one group: NEAR_MISSES and ABSENCE_RUNS 
+--              in app/blueprints/bookings/queries.py
 -- Run:         docker exec -i fabersql-db psql -U fabersql_owner -d fabersql < db/queries/q07_certificate_eligibility.sql
 
--- Difference from Q-03: Q-03 is one instructor's to-do view: a summary row per finished group and
---              the attended users still waiting for a certificate, read from the stored
---              bookings.is_attended flag with a LEFT JOIN ... IS NULL anti-join.
---              Q-07 looks at all groups and works on raw meeting_attendance: who missed the 80 % rule
---              and by how many lessons, and who missed several lessons in a row.
+-- Difference from Q-03: Q-03 is the instructor's to-do view: who reached 80 % and still needs a
+--              certificate. Q-07 is the other side: who missed the 80 % rule and by how many lessons,
+--              and who missed several lessons in a row. Both count presence from meeting_attendance.
 
 
 -- Part A: participants of finished groups who missed the 80 % rule, closest to the limit first
