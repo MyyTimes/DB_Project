@@ -20,6 +20,9 @@
     </div>
     {% if g.role == 'ADMIN' or (g.user_id and g.user_id == s.instructor_id) %}
     <div class="text-nowrap">
+        {% if has_endpoint('bookings.attendance') and meetings|selectattr('is_past')|list %}
+        <a class="btn btn-outline-secondary" href="{{ url_for('bookings.attendance', session_id=s.session_id) }}">Attendance</a>
+        {% endif %}
         <a class="btn btn-outline-primary" href="{{ url_for('sessions.edit_session', session_id=s.session_id) }}">Edit</a>
         <form class="d-inline" method="post" action="{{ url_for('sessions.delete_session', session_id=s.session_id) }}"
               data-confirm="Delete this session and all {{ meetings|length }} lessons?">

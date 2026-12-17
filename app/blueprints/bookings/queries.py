@@ -147,3 +147,136 @@ ISSUE_CERTIFICATES = """
       AND NOT EXISTS (SELECT 1 FROM certificates c WHERE c.booking_id = b.booking_id)
     RETURNING booking_id, certificate_code
 """
+
+
+# Q-03 Part A: one row per finished group; "reached" is counted from meeting_attendance (>= 80 % present)
+GROUP_SUMMARY = """
+    WITH finished AS (
+        SELECT s.session_id, w.title, s.group_name, u.full_name AS instructor_name,
+               COUNT(m.meeting_id) AS lessons,
+               MAX(m.end_time) AT TIME ZONE 'Europe/Istanbul' AS ended_local
+        FROM sessions s
+        JOIN workshops w        ON w.workshop_id = s.workshop_id
+        JOIN users u            ON u.user_id     = w.instructor_id
+        JOIN session_meetings m ON m.session_id  = s.session_id
+        WHERE (%(iid)s::int IS NULL OR w.instructor_id = %(iid)s)
+        GROUP BY s.session_id, w.title, s.group_name, u.full_name
+        HAVING MAX(m.end_time) < NOW()
+    ),
+    per_booking AS (
+        SELECT b.booking_id, b.session_id,
+               COUNT(a.meeting_id) FILTER (WHERE a.is_present) AS came
+        FROM bookings b
+        JOIN finished f                ON f.session_id = b.session_id
+        LEFT JOIN meeting_attendance a ON a.booking_id = b.booking_id
+        WHERE b.status = 'CONFIRMED'
+        GROUP BY b.booking_id, b.session_id
+    )
+    SELECT f.session_id, f.title, f.group_name, f.instructor_name, f.lessons, f.ended_local,
+           COUNT(p.booking_id)                                          AS confirmed,
+           COUNT(p.booking_id) FILTER (WHERE p.came >= 0.8 * f.lessons) AS reached,
+           COUNT(c.certificate_id)                                      AS certified
+    FROM finished f
+    LEFT JOIN per_booking p  ON p.session_id = f.session_id
+    LEFT JOIN certificates c ON c.booking_id = p.booking_id
+    GROUP BY f.session_id, f.title, f.group_name, f.instructor_name, f.lessons, f.ended_local
+    ORDER BY COUNT(p.booking_id) FILTER (WHERE p.came >= 0.8 * f.lessons) - COUNT(c.certificate_id) DESC,
+             f.ended_local DESC
+"""
+
+# Q-03 Part B: participants who reached 80 % of a finished group but have no certificate yet (anti-join)
+WAITING_CERTIFICATES = """
+    WITH lessons AS (
+        SELECT session_id, COUNT(*) AS lessons
+        FROM session_meetings
+        GROUP BY session_id
+        HAVING MAX(end_time) < NOW()
+    )
+    SELECT s.session_id, w.title, s.group_name, u.full_name,
+           COUNT(*) FILTER (WHERE a.is_present) AS came, l.lessons
+    FROM bookings b
+    JOIN lessons l            ON l.session_id  = b.session_id
+    JOIN sessions s           ON s.session_id  = b.session_id
+    JOIN workshops w          ON w.workshop_id = s.workshop_id
+    JOIN users u              ON u.user_id     = b.user_id
+    JOIN meeting_attendance a ON a.booking_id  = b.booking_id
+    LEFT JOIN certificates c  ON c.booking_id  = b.booking_id
+    WHERE (%(iid)s::int IS NULL OR w.instructor_id = %(iid)s)
+      AND b.status = 'CONFIRMED'
+      AND c.certificate_id IS NULL
+    GROUP BY b.booking_id, s.session_id, w.title, s.group_name, u.full_name, l.lessons
+    HAVING COUNT(*) FILTER (WHERE a.is_present) >= 0.8 * l.lessons
+    ORDER BY s.session_id, u.full_name
+"""
+
+# Q-07 Part A: participants of this finished group who came at least once but missed the 80 % rule
+NEAR_MISSES="""
+    WITH lessons AS (
+        SELECT COUNT(*) AS total_lessons, MAX(end_time) AS ended
+        FROM session_meetings WHERE session_id = %(sid)s
+    )
+    SELECT u.full_name,
+        COUNT(*) FILTER (WHERE a.is_present) AS came,
+        l.total_lessons,
+        ROUND(100.0 * COUNT(*) FILTER (WHERE a.is_present) 
+            / NULLIF(l.total_lessons, 0),1) AS atd_pct,
+        CEIL(0.8*l.total_lessons) - COUNT(*) FILTER (WHERE a.is_present) AS lessons_short
+    FROM bookings b
+    CROSS JOIN lessons l
+    JOIN users u ON u.user_id=b.user_id
+    JOIN meeting_attendance a ON a.booking_id=b.booking_id
+    WHERE b.session_id = %(sid)s AND b.status='CONFIRMED' AND l.ended < NOW()
+    GROUP BY b.booking_id, u.full_name, l. total_lessons
+    HAVING COUNT(*) FILTER (WHERE a.is_present)<0.8*l.total_lessons
+        AND COUNT(*) FILTER (WHERE a.is_present)>0
+    ORDER BY lessons_short, u.full_name
+"""
+
+# Q-07 Part B: runs of 3 or more missed lessons in a row (gaps and islands)
+ABSENCE_RUNS = """
+    WITH lesson_no AS(
+        SELECT meeting_id,
+            ROW_NUMBER() OVER (ORDER BY start_time) AS lesson_no,
+            COUNT(*) OVER ()    AS lessons
+        FROM session_meetings WHERE session_id =%(sid)s
+    ),
+    marks AS(
+        SELECT b.booking_id, b.user_id, n.lesson_no, n.lessons, a.is_present,
+            LAG(a.is_present) OVER (PARTITION BY b.booking_id ORDER BY n.lesson_no) AS prev_present
+        FROM bookings b
+        JOIN meeting_attendance a ON a.booking_id=b.booking_id
+        JOIN lesson_no n ON n.meeting_id= a.meeting_id
+        WHERE b.session_id = %(sid)s AND b.status = 'CONFIRMED'
+    ),
+    runs AS (
+        SELECT *, SUM (CASE WHEN is_present = prev_present THEN 0 
+                        ELSE 1 END)
+            OVER(PARTITION BY booking_id ORDER BY lesson_no) AS run_no
+        FROM marks
+    ),
+    absence_runs AS(
+        SELECT booking_id, user_id, lessons,
+            MIN(lesson_no) AS first_missed, MAX(lesson_no) AS last_missed,
+                COUNT(*) AS missed_in_a_row
+        FROM runs WHERE NOT is_present
+        GROUP BY booking_id, user_id, lessons, run_no
+        HAVING COUNT(*)>=3
+    )
+    SELECT u.full_name, r.missed_in_a_row, r.first_missed, r.last_missed, r.lessons,
+        EXISTS (SELECT 1 FROM runs x
+            WHERE x.booking_id=r.booking_id AND x.is_present
+                AND x.lesson_no > r.last_missed) AS came_back
+    FROM absence_runs r
+    JOIN users u ON u.user_id=r.user_id
+    ORDER BY r.missed_in_a_row DESC, came_back, u.full_name
+"""
+
+GROUP_HAS_ATTENDED = """
+    SELECT EXISTS (SELECT 1 FROM bookings 
+            WHERE session_id = %s AND is_attended) AS locked
+"""
+
+DELETE_LESSON_ATTENDANCE = """
+    DELETE FROM meeting_attendance
+    WHERE session_id = %(sid)s AND meeting_id = %(meeting_id)s
+"""

@@ -195,9 +195,34 @@ def attendance(session_id):
 
     sheet = query(q.ATTENDANCE_SHEET, {"session_id": session_id, "meeting_id": meeting_id}) if meeting_id else []
     summary = query(q.ATTENDANCE_SUMMARY, {"sid": session_id})
+    near_misses = query(q.NEAR_MISSES, {"sid": session_id}) if head["finished"] else []
+    absence_runs = query(q.ABSENCE_RUNS, {"sid": session_id})
     return render_template("bookings/attendance.html", head=head, meetings=meetings, meeting_id=meeting_id,
-                           sheet=sheet, summary=summary)
+                           sheet=sheet, summary=summary, near_misses=near_misses, absence_runs=absence_runs)
 
+@bp.route("/sessions/<int:session_id>/attendance/delete", methods=["POST"])
+@role_required("INSTRUCTOR", "ADMIN")
+def delete_attendance(session_id):
+    """D of CRUD: clear the attendance of one lesson, only while nobody in the group is marked attended."""
+    _own_session_or_403(session_id)
+    meeting_id = request.form.get("meeting_id", type=int)
+    if meeting_id is None:
+        abort(400)
+    with transaction() as cur:
+        cur.execute(q.LOCK_SESSION_ROW, (session_id,))
+        cur.execute(q.GROUP_HAS_ATTENDED, (session_id,))
+        locked = cur.fetchone()["locked"]
+        deleted = 0
+        if not locked:
+            cur.execute(q.DELETE_LESSON_ATTENDANCE, {"sid": session_id, "meeting_id": meeting_id})
+            deleted = cur.rowcount
+    if locked:
+        flash("Attendance can no longer be deleted: certificates have been issued for this group.", "danger")
+    elif deleted == 0:
+        flash("This lesson has no attendance records.", "info")
+    else:
+        flash(f"{deleted} attendance record(s) deleted.", "success")
+    return redirect(url_for(".attendance", session_id=session_id, meeting_id=meeting_id))
 
 @bp.route("/sessions/<int:session_id>/certificates", methods=["POST"])
 @role_required("INSTRUCTOR", "ADMIN")
@@ -205,6 +230,7 @@ def issue_certificates(session_id):
     """FR-14 + NFR-02: certificates only for CONFIRMED bookings present at >= 80 % of the lessons."""
     _own_session_or_403(session_id)
     with transaction() as cur:
+        cur.execute(q.LOCK_SESSION_ROW, (session_id,))
         cur.execute(q.REFRESH_ATTENDED, {"sid": session_id})
         cur.execute(q.ISSUE_CERTIFICATES, {"sid": session_id})
         issued = cur.fetchall()
@@ -213,3 +239,13 @@ def issue_certificates(session_id):
     else:
         flash("No new certificates: the group has not finished, or nobody new reached 80 %.", "info")
     return redirect(url_for(".attendance", session_id=session_id))
+
+
+@bp.route("/groups")
+@role_required("INSTRUCTOR", "ADMIN")
+def my_groups():
+    """Q-03: finished groups with attendance and certificate counts, and who still waits for a certificate."""
+    params = {"iid": None if g.role == "ADMIN" else g.user_id}
+    groups = query(q.GROUP_SUMMARY, params)
+    waiting = query(q.WAITING_CERTIFICATES, params)
+    return render_template("bookings/groups.html", groups=groups, waiting=waiting)

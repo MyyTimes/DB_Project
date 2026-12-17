@@ -1,0 +1,8 @@
+# Changes from Milestone 3
+
+## Significant differences:
+
+| Affected table / component | Previous design (M3) | Implemented design | Reason for change |
+|---|---|---|---|
+| **Q-03** attendance and certificate status (`q03_attendance_certificates.sql`) | "Attended" was read from the stored `bookings.is_attended` flag: Part A counted attended bookings per group, Part B listed attended users without a certificate. | Presence is counted from `meeting_attendance` with the same rule as `REFRESH_ATTENDED` (present at ≥ 80 % of the lessons of a finished group). Part A shows *confirmed / reached 80 % / certified* per group and lists groups with certificates to issue first; Part B lists participants who reached 80 % but have no certificate yet. | `is_attended` is set only when the instructor issues certificates, in the same transaction that creates them. A participant who reached 80 % therefore never appeared in Part B in the running application; only seed data showed rows there. Counting from `meeting_attendance` shows them as soon as their attendance is saved. On the seed data both versions return the same rows. |
+| **Q-07** certificate eligibility | psql only, over all groups, `LIMIT 20`. | Runs for one group on the attendance page: near misses (finished groups only) and runs of 3+ missed lessons. No `LIMIT`, because a group has at most `capacity` rows. | Connect every complex query to the application. During a running group the 80 % rule cannot be judged yet, but missed lessons in a row can. |
