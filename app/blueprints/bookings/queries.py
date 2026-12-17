@@ -147,3 +147,75 @@ ISSUE_CERTIFICATES = """
       AND NOT EXISTS (SELECT 1 FROM certificates c WHERE c.booking_id = b.booking_id)
     RETURNING booking_id, certificate_code
 """
+
+# Q-07 Part A: participants of this finished group who came at least once but missed the 80 % rule
+NEAR_MISSES="""
+    WITH lessons AS (
+        SELECT COUNT(*) AS total_lessons, MAX(end_time) AS ended
+        FROM session_meetings WHERE session_id = %(sid)s
+    )
+    SELECT u.full_name,
+        COUNT(*) FILTER (WHERE a.is_present) AS came,
+        l.total_lessons,
+        ROUND(100.0 * COUNT(*) FILTER (WHERE a.is_present) 
+            / NULLIF(l.total_lessons, 0),1) AS atd_pct,
+        CEIL(0.8*l.total_lessons) - COUNT(*) FILTER (WHERE a.is_present) AS lessons_short
+    FROM bookings b
+    CROSS JOIN lessons l
+    JOIN users u ON u.user_id=b.user_id
+    JOIN meeting_attendance a ON a.booking_id=b.booking_id
+    WHERE b.session_id = %(sid)s AND b.status='CONFIRMED' AND l.ended < NOW()
+    GROUP BY b.booking_id, u.full_name, l. total_lessons
+    HAVING COUNT(*) FILTER (WHERE a.is_present)<0.8*l.total_lessons
+        AND COUNT(*) FILTER (WHERE a.is_present)>0
+    ORDER BY lessons_short, u.full_name
+"""
+
+# Q-07 Part B: runs of 3 or more missed lessons in a row (gaps and islands)
+ABSENCE_RUNS = """
+    WITH lesson_no AS(
+        SELECT meeting_id,
+            ROW_NUMBER() OVER (ORDER BY start_time) AS lesson_no,
+            COUNT(*) OVER ()    AS lessons
+        FROM session_meetings WHERE session_id =%(sid)s
+    ),
+    marks AS(
+        SELECT b.booking_id, b.user_id, n.lesson_no, n.lessons, a.is_present,
+            LAG(a.is_present) OVER (PARTITION BY b.booking_id ORDER BY n.lesson_no) AS prev_present
+        FROM bookings b
+        JOIN meeting_attendance a ON a.booking_id=b.booking_id
+        JOIN lesson_no n ON n.meeting_id= a.meeting_id
+        WHERE b.session_id = %(sid)s AND b.status = 'CONFIRMED'
+    ),
+    runs AS (
+        SELECT *, SUM (CASE WHEN is_present = prev_present THEN 0 
+                        ELSE 1 END)
+            OVER(PARTITION BY booking_id ORDER BY lesson_no) AS run_no
+        FROM marks
+    ),
+    absence_runs AS(
+        SELECT booking_id, user_id, lessons,
+            MIN(lesson_no) AS first_missed, MAX(lesson_no) AS last_missed,
+                COUNT(*) AS missed_in_a_row
+        FROM runs WHERE NOT is_present
+        GROUP BY booking_id, user_id, lessons, run_no
+        HAVING COUNT(*)>=3
+    )
+    SELECT u.full_name, r.missed_in_a_row, r.first_missed, r.last_missed, r.lessons,
+        EXISTS (SELECT 1 FROM runs x
+            WHERE x.booking_id=r.booking_id AND x.is_present
+                AND x.lesson_no > r.last_missed) AS came_back
+    FROM absence_runs r
+    JOIN users u ON u.user_id=r.user_id
+    ORDER BY r.missed_in_a_row DESC, came_back, u.full_name
+"""
+
+GROUP_HAS_ATTENDED = """
+    SELECT EXISTS (SELECT 1 FROM bookings 
+            WHERE session_id = %s AND is_attended) AS locked
+"""
+
+DELETE_LESSON_ATTENDANCE = """
+    DELETE FROM meeting_attendance
+    WHERE session_id = %(sid)s AND meeting_id = %(meeting_id)s
+"""

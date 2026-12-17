@@ -24,6 +24,13 @@
   </tbody></table>
   <button class="btn btn-primary">Save attendance</button>
 </form>
+{% if sheet|rejectattr('is_present', 'none')|list %}
+<form method="post" class="mt-2" action="{{ url_for('bookings.delete_attendance', session_id=head.session_id) }}"
+      data-confirm="Delete the attendance of this lesson?">
+  <input type="hidden" name="meeting_id" value="{{ meeting_id }}">
+  <button class="btn btn-outline-danger btn-sm">Clear this lesson's attendance</button>
+</form>
+{% endif %}
 {% endif %}
 
 <h2 class="h5 mt-4">Attendance so far (certificate at 80 %)</h2>
@@ -32,6 +39,33 @@
 <tr><td>{{ r.full_name }}</td><td>{{ r.came }} / {{ r.lessons }}</td><td>{{ r.pct or 0 }}</td><td>{{ r.certificate_code or '' }}</td></tr>
 {% endfor %}
 </tbody></table>
+
+{% if head.finished %}
+<h2 class="h5 mt-4">Close to the 80 % limit</h2>
+{% if near_misses %}
+<table class="table table-sm w-auto"><thead><tr><th>Participant</th><th>Present</th><th>%</th><th>Lessons short</th></tr></thead><tbody>
+{% for r in near_misses %}
+<tr><td>{{ r.full_name }}</td><td>{{ r.came }} / {{ r.total_lessons }}</td><td>{{ r.atd_pct }}</td><td>{{ r.lessons_short }}</td></tr>
+{% endfor %}
+</tbody></table>
+{% else %}
+<p class="text-body-secondary">Nobody missed the limit.</p>
+{% endif %}
+{% endif %}
+
+<h2 class="h5 mt-4">3 or more lessons missed in a row</h2>
+{% if absence_runs %}
+<table class="table table-sm w-auto"><thead><tr><th>Participant</th><th>Missed</th><th>Lessons</th><th>Came back</th></tr></thead><tbody>
+{% for r in absence_runs %}
+<tr><td>{{ r.full_name }}</td><td>{{ r.missed_in_a_row }}</td>
+    <td>{{ r.first_missed }}–{{ r.last_missed }} of {{ r.lessons }}</td>
+    <td>{{ 'yes' if r.came_back else 'no' }}</td></tr>
+{% endfor %}
+</tbody></table>
+{% else %}
+<p class="text-body-secondary">No participant missed 3 lessons in a row.</p>
+{% endif %}
+
 {% if head.finished %}
 <form method="post" action="{{ url_for('bookings.issue_certificates', session_id=head.session_id) }}">
   <button class="btn btn-success">Issue certificates</button></form>
