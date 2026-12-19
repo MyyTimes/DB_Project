@@ -7,6 +7,7 @@
     <div class="d-flex gap-2">
         {% if g.role == 'ADMIN' %}
         <a class="btn btn-outline-secondary" href="{{ url_for('sessions.seat_check') }}">Seat check</a>
+        <a class="btn btn-outline-secondary" href="{{ url_for('sessions.archive') }}">Archive</a>
         {% endif %}
         {% if g.role in ('INSTRUCTOR', 'ADMIN') %}
         <a class="btn btn-primary" href="{{ url_for('sessions.create_session') }}">Schedule a session</a>

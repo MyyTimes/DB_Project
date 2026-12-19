@@ -18,6 +18,12 @@
     <div class="text-nowrap">
         <a class="btn btn-outline-secondary" href="{{ url_for('instructors.dashboard', user_id=i.user_id) }}">Dashboard</a>
         <a class="btn btn-outline-primary" href="{{ url_for('instructors.edit_instructor', user_id=i.user_id) }}">Edit profile</a>
+        {% if g.role == 'ADMIN' %}
+        <form class="d-inline" method="post" action="{{ url_for('instructors.delete_instructor', user_id=i.user_id) }}"
+              data-confirm="Remove the instructor role of {{ i.full_name }}? The account stays as a regular user.">
+            <button class="btn btn-outline-danger" type="submit">Remove instructor</button>
+        </form>
+        {% endif %}
     </div>
     {% endif %}
 </div>

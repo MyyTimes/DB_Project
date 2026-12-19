@@ -1,7 +1,7 @@
 """Raw SQL for the instructors table and the Q-02 instructor dashboard (owner: Muhammed Yusuf Yıldız).
 
 Instructor rows are created by the admin's application approval (Ömer's flow);
-this blueprint reads and updates them.
+this blueprint reads, updates and (admin only) removes them.
 """
 
 # ---------- Read ----------
@@ -111,4 +111,17 @@ INSTRUCTOR_DASHBOARD = """
     LEFT JOIN earnings      e  ON e.workshop_id  = w.workshop_id
     LEFT JOIN ratings       r  ON r.workshop_id  = w.workshop_id
     ORDER BY earned DESC, w.title
+"""
+
+
+# ---------- Delete (admin) ----------
+# The instructor role is taken back: the specialization row goes and the user is a USER again.
+# workshops.instructor_id is ON DELETE RESTRICT, so an instructor who owns any workshop
+# (even a soft-deleted one, which keeps its booking history) cannot be removed.
+
+DELETE_INSTRUCTOR = "DELETE FROM instructors WHERE user_id = %s"
+
+DEMOTE_USER = """
+    UPDATE users SET role = 'USER'
+    WHERE user_id = %s AND role = 'INSTRUCTOR'
 """

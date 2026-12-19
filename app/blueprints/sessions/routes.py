@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
 from psycopg2 import errors as pgerr
@@ -8,7 +8,7 @@ from app.database import execute, query, transaction
 
 from . import bp
 from . import queries as q
-from .scheduling import MAX_MEETINGS, MAX_RANGE_DAYS, WEEKDAYS, generate_meetings
+from .scheduling import MAX_MEETINGS, MAX_RANGE_DAYS, TURKEY_TZ, WEEKDAYS, generate_meetings
 
 PAGE_SIZE = 20
 
@@ -119,6 +119,30 @@ def seat_check():
     )
 
 
+ARCHIVE_CUTOFFS = ["6 months", "1 year", "2 years", "3 years"]
+
+
+@bp.route("/archive")
+@role_required("ADMIN")
+def archive():
+    """NFR-08: what has been archived, and what the next archive run would move."""
+    older_than = request.args.get("older_than", "2 years")
+    if older_than not in ARCHIVE_CUTOFFS:
+        older_than = "2 years"
+    page = max(request.args.get("page", 1, type=int), 1)
+    rows = query(q.LIST_ARCHIVED_SESSIONS, {"limit": PAGE_SIZE + 1, "offset": (page - 1) * PAGE_SIZE})
+    return render_template(
+        "sessions/archive.html",
+        totals=query(q.ARCHIVE_TOTALS, one=True),
+        preview=query(q.ARCHIVE_PREVIEW, {"older_than": older_than}, one=True),
+        rows=rows[:PAGE_SIZE],
+        has_next=len(rows) > PAGE_SIZE,
+        page=page,
+        older_than=older_than,
+        cutoffs=ARCHIVE_CUTOFFS,
+    )
+
+
 @bp.route("/<int:session_id>")
 def session_detail(session_id):
     session = query(q.GET_SESSION, (session_id,), one=True)
@@ -200,7 +224,7 @@ def _schedule_session(data, start_date, end_date, weekdays, start_time):
 
         arrays = {"starts": [m[0] for m in meetings], "ends": [m[1] for m in meetings]}
 
-        cur.execute(q.FIND_OVERLAP, {**arrays, "instructor_id": workshop["instructor_id"]})
+        cur.execute(q.FIND_OVERLAP, {**arrays, "instructor_id": workshop["instructor_id"], "exclude_id": None})
         clash = cur.fetchone()
         if clash:
             raise ScheduleError(
@@ -244,6 +268,138 @@ def edit_session(session_id):
     return render_template(
         "sessions/edit.html", s=session, form=form, errors=errors, locations=query(q.LIST_LOCATION_CHOICES)
     ), 400 if errors else 200
+
+
+# ---------- One lesson: add, move, cancel (session_meetings) ----------
+
+def _read_lesson_start(form, errors):
+    """Date + time typed in Turkey time -> aware UTC datetime (None if invalid)."""
+    try:
+        day = date.fromisoformat(form.get("date", ""))
+        at = datetime.strptime(form.get("time", ""), "%H:%M").time()
+    except ValueError:
+        errors["date"] = "Pick the lesson date and start time."
+        return None
+    start = datetime.combine(day, at, tzinfo=TURKEY_TZ).astimezone(timezone.utc)
+    if start <= datetime.now(timezone.utc):
+        errors["date"] = "The lesson must be in the future."
+        return None
+    return start
+
+
+def _save_lesson(session_id, start, meeting_id=None):
+    """Insert (meeting_id=None) or move one lesson in ONE transaction.
+
+    Lock the session -> lock its instructor -> overlap check against all of the instructor's
+    other lessons -> INSERT / UPDATE. Raises ScheduleError to roll back and show a message.
+    """
+    with transaction() as cur:
+        cur.execute(q.LOCK_SESSION, (session_id,))
+        s = cur.fetchone()
+        if s is None:
+            abort(404)
+        cur.execute(q.LOCK_INSTRUCTOR, (s["instructor_id"],))
+
+        end = start + timedelta(minutes=s["duration_minutes"])
+        cur.execute(q.FIND_OVERLAP, {
+            "starts": [start], "ends": [end],
+            "instructor_id": s["instructor_id"], "exclude_id": meeting_id,
+        })
+        clash = cur.fetchone()
+        if clash:
+            raise ScheduleError(
+                "date",
+                f"The instructor already teaches \"{clash['title']}\" ({clash['group_name']}) "
+                f"on {clash['start_local']:%d.%m.%Y %H:%M}.",
+            )
+
+        params = {"session_id": session_id, "meeting_id": meeting_id, "start": start, "end": end}
+        if meeting_id is None:
+            cur.execute(q.INSERT_MEETING, params)
+        else:
+            cur.execute(q.UPDATE_MEETING, params)
+            if cur.rowcount == 0:
+                raise ScheduleError("date", "This lesson has already started, so it cannot be moved.")
+
+
+@bp.route("/<int:session_id>/meetings/new", methods=["POST"])
+@role_required("INSTRUCTOR", "ADMIN")
+def add_meeting(session_id):
+    session = query(q.GET_SESSION, (session_id,), one=True)
+    if session is None:
+        abort(404)
+    _require_owner(session)
+
+    errors = {}
+    start = _read_lesson_start(request.form, errors)
+    if not errors:
+        try:
+            _save_lesson(session_id, start)
+        except ScheduleError as exc:
+            errors[exc.field] = exc.message
+        except pgerr.UniqueViolation:
+            errors["date"] = "This group already has a lesson at that time."
+    if errors:
+        flash("Lesson not added: " + " ".join(errors.values()), "danger")
+    else:
+        flash(f"Lesson added on {start.astimezone(TURKEY_TZ):%d.%m.%Y %H:%M}.", "success")
+    return redirect(url_for(".session_detail", session_id=session_id))
+
+
+@bp.route("/<int:session_id>/meetings/<int:meeting_id>/edit", methods=["GET", "POST"])
+@role_required("INSTRUCTOR", "ADMIN")
+def edit_meeting(session_id, meeting_id):
+    session = query(q.GET_SESSION, (session_id,), one=True)
+    if session is None:
+        abort(404)
+    _require_owner(session)
+    meeting = query(q.GET_MEETING, {"session_id": session_id, "meeting_id": meeting_id}, one=True)
+    if meeting is None:
+        abort(404)
+
+    form = {"date": meeting["start_local"].strftime("%Y-%m-%d"), "time": meeting["start_local"].strftime("%H:%M")}
+    errors = {}
+    if meeting["has_started"]:
+        errors["date"] = "This lesson has already started, so it cannot be moved."
+    elif request.method == "POST":
+        form = request.form
+        start = _read_lesson_start(form, errors)
+        if not errors:
+            try:
+                _save_lesson(session_id, start, meeting_id)
+            except ScheduleError as exc:
+                errors[exc.field] = exc.message
+            except pgerr.UniqueViolation:
+                errors["date"] = "This group already has a lesson at that time."
+            else:
+                flash(f"Lesson moved to {start.astimezone(TURKEY_TZ):%d.%m.%Y %H:%M}.", "success")
+                return redirect(url_for(".session_detail", session_id=session_id))
+
+    return render_template(
+        "sessions/meeting_edit.html", s=session, m=meeting, form=form, errors=errors
+    ), 400 if errors and request.method == "POST" else 200
+
+
+@bp.route("/<int:session_id>/meetings/<int:meeting_id>/delete", methods=["POST"])
+@role_required("INSTRUCTOR", "ADMIN")
+def delete_meeting(session_id, meeting_id):
+    session = query(q.GET_SESSION, (session_id,), one=True)
+    if session is None:
+        abort(404)
+    _require_owner(session)
+
+    message, category = "Lesson cancelled.", "success"
+    with transaction() as cur:
+        cur.execute(q.LOCK_SESSION, (session_id,))
+        cur.execute(q.COUNT_MEETINGS, (session_id,))
+        if cur.fetchone()["n"] <= 1:
+            message, category = "A group needs at least one lesson. Delete the whole session instead.", "warning"
+        else:
+            cur.execute(q.DELETE_MEETING, {"session_id": session_id, "meeting_id": meeting_id})
+            if cur.rowcount == 0:
+                message, category = "Only lessons that have not started can be cancelled.", "warning"
+    flash(message, category)
+    return redirect(url_for(".session_detail", session_id=session_id))
 
 
 # ---------- Delete ----------

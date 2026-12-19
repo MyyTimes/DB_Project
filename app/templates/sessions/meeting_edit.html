@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/_form_errors.html" import field_error, error_class %}
+{% block title %}Move lesson{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.list_sessions') }}">Sessions</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.session_detail', session_id=s.session_id) }}">#{{ s.session_id }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Move lesson</li>
+    </ol>
+</nav>
+<h1 class="h3 mb-1">Move lesson</h1>
+<p class="text-body-secondary">{{ s.workshop_title }} · {{ s.group_name }} · now on
+    {{ m.start_local.strftime('%a %d.%m.%Y %H:%M') }} (Turkey time), {{ s.duration_minutes }} min.</p>
+
+<form method="post" class="col-lg-6" novalidate>
+    <div class="row g-2 mb-3">
+        <div class="col-sm-7">
+            <label class="form-label" for="date">New date</label>
+            <input class="form-control {{ error_class(errors, 'date') }}" id="date" name="date" type="date"
+                   value="{{ form.get('date', '') }}" required {{ 'disabled' if m.has_started }}>
+            {{ field_error(errors, 'date') }}
+        </div>
+        <div class="col-sm-5">
+            <label class="form-label" for="time">Start time</label>
+            <input class="form-control" id="time" name="time" type="time"
+                   value="{{ form.get('time', '') }}" required {{ 'disabled' if m.has_started }}>
+        </div>
+    </div>
+    <p class="small text-body-secondary">The end time follows from the workshop length. The new time is checked
+        against all other lessons of the instructor.</p>
+    <button class="btn btn-primary" type="submit" {{ 'disabled' if m.has_started }}>Save</button>
+    <a class="btn btn-link" href="{{ url_for('sessions.session_detail', session_id=s.session_id) }}">Cancel</a>
+</form>
+{% endblock %}

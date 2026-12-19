@@ -61,11 +61,20 @@ docker exec -it fabersql-db psql -U fabersql_owner -d fabersql -c "CALL archive_
 
 A shorter period can be given, e.g. `CALL archive_old_sessions(INTERVAL '1 year');`. To try it without changing data, run it between `BEGIN;` and `ROLLBACK;`.
 
+The same job as a script, with before/after counts (`--dry-run` rolls it back):
+
+```powershell
+python scripts/archive_sessions.py --older-than "6 months" --dry-run
+```
+
+Admins can see what has been archived, and what the next run would move, at `/sessions/archive`.
+
 ## Project structure
 
 ```
 db/init/          SQL run by Postgres on first start, in name order (one file per table, owner in the header)
-scripts/          reset_db.py — rebuilds schema from db/init/ and optionally runs seed
+scripts/          reset_db.py — rebuilds schema from db/init/ and optionally runs seed;
+                  archive_sessions.py — runs the NFR-08 archive job as the owner role
 seed/             seed.py (orchestrator) and per-domain seed modules (e.g. seed_users.py)
 app/__init__.py   create_app(): config, blueprints, error pages
 app/database.py   query() / execute() / transaction() — the only way to talk to the DB (raw SQL, %s params)

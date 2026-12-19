@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "partials/_pagination.html" import pagination %}
+{% block title %}Session archive{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Session archive <span class="text-body-secondary small">(NFR-08)</span></h1>
+<p class="text-body-secondary">Groups whose last lesson ended long ago are moved, with their lessons, bookings,
+    payments, reviews, certificates and attendance, into the <code>*_archive</code> tables in one transaction
+    (<code>CALL archive_old_sessions(...)</code>). The owner role runs it with
+    <code>python scripts/archive_sessions.py</code>; the web app can only read the archive.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small mb-2">Archived so far
+                {% if totals.last_run_local %}· last run {{ totals.last_run_local.strftime('%d.%m.%Y %H:%M') }}{% endif %}</div>
+            <div class="d-flex flex-wrap gap-3">
+                {% for label, n in [('sessions', totals.sessions), ('lessons', totals.meetings), ('bookings', totals.bookings),
+                                    ('payments', totals.payments), ('reviews', totals.reviews),
+                                    ('certificates', totals.certificates), ('attendance rows', totals.attendance)] %}
+                <div><div class="fs-5 fw-semibold">{{ n }}</div><div class="small text-body-secondary">{{ label }}</div></div>
+                {% endfor %}
+            </div>
+        </div></div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100"><div class="card-body">
+            <form method="get" class="d-flex align-items-center gap-2 mb-2">
+                <label class="small text-body-secondary" for="older_than">Next run, last lesson older than</label>
+                <select class="form-select form-select-sm w-auto" id="older_than" name="older_than" onchange="this.form.submit()">
+                    {% for c in cutoffs %}<option {{ 'selected' if c == older_than }}>{{ c }}</option>{% endfor %}
+                </select>
+            </form>
+            <div><span class="fs-5 fw-semibold">{{ preview.sessions }}</span> of {{ preview.live_sessions }} live sessions
+                and <span class="fw-semibold">{{ preview.bookings }}</span> bookings would be archived.</div>
+            <code class="small">python scripts/archive_sessions.py --older-than "{{ older_than }}"</code>
+        </div></div>
+    </div>
+</div>
+
+<h2 class="h5">Archived groups</h2>
+{% if rows %}
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <thead><tr><th>#</th><th>Workshop</th><th>Group</th><th>City</th><th class="text-end">Lessons</th>
+        <th>Last lesson</th><th class="text-end">Bookings (confirmed)</th><th>Archived</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+        <tr>
+            <td>{{ r.session_id }}</td>
+            <td>{{ r.workshop_title or '—' }}</td>
+            <td>{{ r.group_name }}</td>
+            <td>{{ r.city or '—' }}</td>
+            <td class="text-end">{{ r.meeting_count }}</td>
+            <td>{{ r.last_local.strftime('%d.%m.%Y') if r.last_local else '—' }}</td>
+            <td class="text-end">{{ r.bookings }} ({{ r.confirmed }})</td>
+            <td>{{ r.archived_local.strftime('%d.%m.%Y %H:%M') }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{{ pagination(page, has_next, 'sessions.archive', request.args) }}
+{% else %}
+<p class="text-body-secondary">Nothing has been archived yet.</p>
+{% endif %}
+{% endblock %}

@@ -59,6 +59,7 @@
     </div>
 </div>
 
+{% set can_manage = g.role == 'ADMIN' or (g.user_id and g.user_id == s.instructor_id) %}
 <h2 class="h5">Lesson calendar <span class="text-body-secondary small">(Turkey time)</span></h2>
 {% if meetings %}
 <table class="table table-sm align-middle">
@@ -70,12 +71,42 @@
             <td>{{ m.start_local.strftime('%a') }}</td>
             <td>{{ m.start_local.strftime('%d.%m.%Y') }}</td>
             <td>{{ m.start_local.strftime('%H:%M') }} – {{ m.end_local.strftime('%H:%M') }}</td>
-            <td>{% if m.is_past %}<span class="badge text-bg-light">done</span>{% endif %}</td>
+            <td class="text-end text-nowrap">
+                {% if m.is_past %}<span class="badge text-bg-light">done</span>
+                {% elif can_manage and not m.has_started %}
+                <a class="btn btn-sm btn-outline-secondary"
+                   href="{{ url_for('sessions.edit_meeting', session_id=s.session_id, meeting_id=m.meeting_id) }}">Move</a>
+                {% if meetings|length > 1 %}
+                <form class="d-inline" method="post"
+                      action="{{ url_for('sessions.delete_meeting', session_id=s.session_id, meeting_id=m.meeting_id) }}"
+                      data-confirm="Cancel the lesson on {{ m.start_local.strftime('%d.%m.%Y %H:%M') }}?">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                </form>
+                {% endif %}
+                {% endif %}
+            </td>
         </tr>
     {% endfor %}
     </tbody>
 </table>
 {% else %}
 <p class="text-body-secondary">This session has no lessons.</p>
+{% endif %}
+
+{% if can_manage %}
+<form method="post" action="{{ url_for('sessions.add_meeting', session_id=s.session_id) }}"
+      class="row g-2 align-items-end col-lg-8 mt-1" novalidate>
+    <div class="col-sm-4">
+        <label class="form-label small mb-1" for="new_date">Extra lesson: date</label>
+        <input class="form-control form-control-sm" id="new_date" name="date" type="date" required>
+    </div>
+    <div class="col-sm-3">
+        <label class="form-label small mb-1" for="new_time">Start time</label>
+        <input class="form-control form-control-sm" id="new_time" name="time" type="time" required>
+    </div>
+    <div class="col-sm-3">
+        <button class="btn btn-sm btn-outline-primary" type="submit">Add lesson</button>
+    </div>
+</form>
 {% endif %}
 {% endblock %}

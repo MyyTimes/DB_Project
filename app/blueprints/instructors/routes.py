@@ -2,8 +2,10 @@ from decimal import Decimal
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
 
-from app.auth import login_required
-from app.database import execute, query
+from psycopg2 import errors as pgerr
+
+from app.auth import login_required, role_required
+from app.database import execute, query, transaction
 
 from . import bp
 from . import queries as q
@@ -89,3 +91,20 @@ def dashboard(user_id):
         "review_count": review_count,
     }
     return render_template("instructors/dashboard.html", i=instructor, rows=rows, totals=totals)
+
+
+@bp.route("/<int:user_id>/delete", methods=["POST"])
+@role_required("ADMIN")
+def delete_instructor(user_id):
+    """Take the instructor role back: delete the instructors row and demote the user, atomically."""
+    instructor = _get_instructor_or_404(user_id)
+    try:
+        with transaction() as cur:
+            cur.execute(q.DELETE_INSTRUCTOR, (user_id,))
+            cur.execute(q.DEMOTE_USER, (user_id,))
+    except pgerr.ForeignKeyViolation:
+        flash(f"{instructor['full_name']} owns workshops, so the instructor role cannot be removed. "
+              "Their workshops and booking history must stay linked to them.", "danger")
+        return redirect(url_for(".instructor_profile", user_id=user_id))
+    flash(f"{instructor['full_name']} is no longer an instructor (account kept as a regular user).", "success")
+    return redirect(url_for(".list_instructors"))

@@ -68,6 +68,20 @@ SET start_time = start_time + INTERVAL '1 day',
 WHERE meeting_id = (SELECT MIN(meeting_id) FROM session_meetings WHERE session_id = :session_id)
 RETURNING meeting_id, start_time AT TIME ZONE 'Europe/Istanbul' AS new_start_tr;
 
+\echo '--- C: add one extra lesson a week after the last one'
+INSERT INTO session_meetings (session_id, start_time, end_time)
+SELECT session_id, MAX(start_time) + INTERVAL '7 days', MAX(end_time) + INTERVAL '7 days'
+FROM session_meetings
+WHERE session_id = :session_id
+GROUP BY session_id
+RETURNING meeting_id, start_time AT TIME ZONE 'Europe/Istanbul' AS start_tr;
+
+\echo '--- D: cancel that lesson again (only lessons that have not started)'
+DELETE FROM session_meetings
+WHERE meeting_id = (SELECT MAX(meeting_id) FROM session_meetings WHERE session_id = :session_id)
+  AND start_time > NOW()
+RETURNING meeting_id;
+
 \echo '--- D: deleting the session also deletes its lessons (ON DELETE CASCADE)'
 DELETE FROM sessions WHERE session_id = :session_id RETURNING session_id;
 SELECT COUNT(*) AS lessons_left FROM session_meetings WHERE session_id = :session_id;
