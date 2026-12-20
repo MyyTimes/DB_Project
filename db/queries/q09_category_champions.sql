@@ -1,3 +1,8 @@
+-- Q-09 · Top rated workshops per main category (Eray Sezgin Sarıdağ)
+-- Related FRs: FR-07, FR-15
+-- Tables:      categories, workshops, sessions, bookings, reviews
+-- Technique:   WITH RECURSIVE category tree, HAVING on the review count, DENSE_RANK() per main category
+-- Flask:       /search/top-rated (app/blueprints/search)
 \set min_reviews 2
 \set top_n 3
 
