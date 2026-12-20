@@ -124,3 +124,15 @@ DELETE_WORKSHOP_MEDIA = """
     DELETE FROM workshop_media
     WHERE workshop_id = %s AND media_url = %s
 """
+
+WORKSHOP_HAS_ACTIVE_BOOKINGS = """
+    SELECT EXISTS (
+        SELECT 1
+        FROM bookings b
+        JOIN sessions s ON s.session_id = b.session_id
+        WHERE s.workshop_id = %s
+          AND b.status = 'CONFIRMED'
+          AND (SELECT MAX(m.end_time) FROM session_meetings m
+               WHERE m.session_id = s.session_id) > NOW()
+    ) AS busy
+"""

@@ -62,7 +62,7 @@
   <table class="table table-bordered align-middle">
     <thead class="table-light">
       <tr>
-        <th style="width: 28%;">First Meeting (UTC)</th>
+        <th style="width: 28%;">First lesson (Turkey time)</th>
         <th style="width: 37%;">Location</th>
         <th style="width: 20%;" class="text-center">Available Seats</th>
         <th style="width: 15%;" class="text-end">Action</th>
@@ -73,7 +73,7 @@
       <tr>
         <td>
           {% if s.first_meeting_at %}
-            {{ s.first_meeting_at.strftime('%Y-%m-%d %H:%M') }}
+            {{ s.first_meeting_at|local_dt }}
           {% else %}
             <span class="text-muted">TBA</span>
           {% endif %}
