@@ -17,11 +17,12 @@ JOIN_WAITLIST = """
 
 MY_WAITLIST = """
     WITH queue AS (
-        SELECT waitlist_id,
-               ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY joined_at, waitlist_id) AS position,
-               COUNT(*) OVER (PARTITION BY session_id) AS queue_length
-        FROM waitlist_entries
-        WHERE status = 'WAITING'
+        SELECT w.waitlist_id,
+               ROW_NUMBER() OVER (PARTITION BY w.session_id ORDER BY w.joined_at, w.waitlist_id) AS position,
+               COUNT(*) OVER (PARTITION BY w.session_id) AS queue_length
+        FROM waitlist_entries w
+        JOIN users u ON u.user_id = w.user_id
+        WHERE w.status = 'WAITING' AND NOT u.is_banned AND NOT u.is_deleted
     )
     SELECT e.waitlist_id, e.status,
            e.joined_at AT TIME ZONE 'Europe/Istanbul' AS joined_local,
