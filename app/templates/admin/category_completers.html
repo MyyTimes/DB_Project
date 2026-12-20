@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Category Completers (Q-10) · Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Category completers (Q-10)</h1>
+    <p class="text-body-secondary small mb-0">
+      Active users who have attended at least one <strong>CONFIRMED</strong> workshop in
+      <strong>every</strong> active subcategory of a main category (relational division via double <code>NOT EXISTS</code>).
+    </p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.list_users') }}">
+    Back to users &amp; applications
+  </a>
+</div>
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-4">
+  <label class="form-label small mb-0 text-body-secondary" for="categoryFilter">Main category:</label>
+  <select id="categoryFilter" name="category_id" class="form-select form-select-sm" style="width: auto"
+          onchange="this.form.submit()">
+    <option value="">All main categories</option>
+    {% for c in main_categories %}
+      <option value="{{ c.category_id }}" {% if selected_category_id == c.category_id %}selected{% endif %}>
+        {{ c.name }}
+      </option>
+    {% endfor %}
+  </select>
+  {% if selected_category_id %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.category_completers') }}">Clear</a>
+  {% endif %}
+</form>
+
+<div class="table-responsive">
+  <table class="table table-sm table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Main Category</th>
+        <th>User ID</th>
+        <th>Full Name</th>
+        <th>Email</th>
+        <th class="text-end">Subcategories Completed</th>
+        <th class="text-end">Attended Bookings</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><span class="badge text-bg-primary">{{ r.main_category }}</span></td>
+        <td>#{{ r.user_id }}</td>
+        <td>{{ r.full_name }}</td>
+        <td>{{ r.email }}</td>
+        <td class="text-end">{{ r.total_subcategories }} / {{ r.total_subcategories }}</td>
+        <td class="text-end">{{ r.attended_bookings_in_category }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" class="text-center text-muted py-4">
+          No users have completed every subcategory in this selection yet.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

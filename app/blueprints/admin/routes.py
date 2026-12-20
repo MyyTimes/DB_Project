@@ -8,6 +8,9 @@ from . import bp
 from . import queries as q
 
 VALID_ROLES = {"USER", "INSTRUCTOR", "ADMIN"}
+VALID_AUDIT_TABLES = {"bookings", "payments"}
+VALID_AUDIT_STATUSES = {"PENDING", "CONFIRMED", "CANCELLED", "APPROVED", "REJECTED", "REFUNDED"}
+PAGE_SIZE = 50
 
 
 class _ApprovalAbort(Exception):
@@ -27,15 +30,90 @@ def list_users():
     if role not in VALID_ROLES:
         role = None
     show_deleted = request.args.get("show_deleted") == "1"
+    search_q = request.args.get("q", "").strip() or None
+    page = max(request.args.get("page", 1, type=int), 1)
 
-    users = query(q.LIST_USERS, {"role": role, "show_deleted": show_deleted})
+    filter_params = {"role": role, "show_deleted": show_deleted, "q": search_q}
+    rows = query(
+        q.LIST_USERS,
+        {
+            **filter_params,
+            "limit": PAGE_SIZE + 1,
+            "offset": (page - 1) * PAGE_SIZE,
+        },
+    )
+    total_users = query(q.COUNT_USERS, filter_params, one=True)["total"]
     pending_apps = query(q.PENDING_APPLICATIONS_Q05)
     return render_template(
         "admin/users.html",
-        users=users,
+        users=rows[:PAGE_SIZE],
+        total_users=total_users,
+        page=page,
+        has_next=len(rows) > PAGE_SIZE,
         pending_apps=pending_apps,
         role=role,
         show_deleted=show_deleted,
+        search_q=search_q or "",
+    )
+
+
+@bp.route("/category-completers")
+@role_required("ADMIN")
+def category_completers():
+    """Q-10: users who attended at least one CONFIRMED workshop in every active subcategory of a main category."""
+    main_category_id = request.args.get("category_id", type=int)
+    main_categories = query(q.LIST_MAIN_CATEGORIES)
+    valid_ids = {c["category_id"] for c in main_categories}
+    if main_category_id not in valid_ids:
+        main_category_id = None
+
+    rows = query(q.CATEGORY_COMPLETERS_Q10, {"main_category_id": main_category_id})
+    return render_template(
+        "admin/category_completers.html",
+        rows=rows,
+        main_categories=main_categories,
+        selected_category_id=main_category_id,
+    )
+
+
+@bp.route("/audit-logs")
+@role_required("ADMIN")
+def audit_logs():
+    """NFR-10: read-only viewer for immutable booking & payment status audit logs."""
+    table_name = request.args.get("table_name") or None
+    if table_name not in VALID_AUDIT_TABLES:
+        table_name = None
+
+    new_status = request.args.get("new_status") or None
+    if new_status not in VALID_AUDIT_STATUSES:
+        new_status = None
+
+    record_id = request.args.get("record_id", type=int)
+    page = max(request.args.get("page", 1, type=int), 1)
+
+    filter_params = {
+        "table_name": table_name,
+        "new_status": new_status,
+        "record_id": record_id,
+    }
+    rows = query(
+        q.LIST_AUDIT_LOGS,
+        {
+            **filter_params,
+            "limit": PAGE_SIZE + 1,
+            "offset": (page - 1) * PAGE_SIZE,
+        },
+    )
+    total_logs = query(q.COUNT_AUDIT_LOGS, filter_params, one=True)["total"]
+    return render_template(
+        "admin/audit_logs.html",
+        logs=rows[:PAGE_SIZE],
+        total_logs=total_logs,
+        page=page,
+        has_next=len(rows) > PAGE_SIZE,
+        table_name=table_name,
+        new_status=new_status,
+        record_id=record_id,
     )
 
 

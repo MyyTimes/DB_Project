@@ -111,6 +111,7 @@
                     <th>Status</th>
                     <th>Submitted</th>
                     <th>Reviewed</th>
+                    <th class="text-end">Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -129,6 +130,19 @@
                     </td>
                     <td class="text-nowrap">{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
                     <td class="text-nowrap">{{ a.reviewed_at.strftime('%Y-%m-%d %H:%M') if a.reviewed_at else '—' }}</td>
+                    <td class="text-end text-nowrap">
+                        {% if a.status == 'PENDING' %}
+                        <form method="post"
+                              action="{{ url_for('auth.withdraw_application', application_id=a.application_id) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('Withdraw your pending instructor application?');">
+                            <input type="hidden" name="next" value="{{ url_for('auth.profile') }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw</button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "partials/_pagination.html" import pagination %}
+{% block title %}Audit Logs (NFR-10) · Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Audit logs ({{ total_logs }})</h1>
+    <p class="text-body-secondary small mb-0">
+      Append-only status change history for <code>bookings</code> and <code>payments</code>
+      (NFR-10: <code>UPDATE</code> and <code>DELETE</code> are revoked from <code>fabersql_app</code>).
+    </p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.list_users') }}">
+    Back to users &amp; applications
+  </a>
+</div>
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <select name="table_name" class="form-select form-select-sm" style="width: auto" onchange="this.form.submit()">
+    <option value="">All tables</option>
+    {% for t in ['bookings', 'payments'] %}
+      <option value="{{ t }}" {% if table_name == t %}selected{% endif %}>{{ t }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="new_status" class="form-select form-select-sm" style="width: auto" onchange="this.form.submit()">
+    <option value="">All statuses</option>
+    {% for st in ['PENDING', 'CONFIRMED', 'CANCELLED', 'APPROVED', 'REJECTED', 'REFUNDED'] %}
+      <option value="{{ st }}" {% if new_status == st %}selected{% endif %}>{{ st }}</option>
+    {% endfor %}
+  </select>
+
+  <input type="number" name="record_id" min="1" value="{{ record_id if record_id is not none else '' }}"
+         class="form-control form-control-sm" style="width: 140px"
+         placeholder="Record ID" aria-label="Filter by record ID">
+
+  <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+  {% if table_name or new_status or record_id is not none %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.audit_logs') }}">Clear</a>
+  {% endif %}
+</form>
+
+<div class="table-responsive mb-3">
+  <table class="table table-sm table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Log ID</th>
+        <th>Time (UTC)</th>
+        <th>Table</th>
+        <th>Record</th>
+        <th>Transition</th>
+        <th>Actor</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in logs %}
+      <tr>
+        <td>#{{ log.log_id }}</td>
+        <td class="text-nowrap">{{ log.changed_at.strftime('%Y-%m-%d %H:%M:%S') if log.changed_at else '' }}</td>
+        <td><code>{{ log.table_name }}</code></td>
+        <td>#{{ log.record_id }}</td>
+        <td class="text-nowrap">
+          {% if log.old_status %}
+            <span class="badge text-bg-secondary">{{ log.old_status }}</span>
+            <span class="text-muted mx-1">&rarr;</span>
+          {% else %}
+            <span class="text-muted small me-1">new &rarr;</span>
+          {% endif %}
+          <span class="badge {% if log.new_status in ('CONFIRMED', 'APPROVED') %}text-bg-success{% elif log.new_status in ('CANCELLED', 'REJECTED') %}text-bg-danger{% elif log.new_status == 'REFUNDED' %}text-bg-warning{% else %}text-bg-info{% endif %}">
+            {{ log.new_status }}
+          </span>
+        </td>
+        <td>
+          {% if log.actor_user_id %}
+            {{ log.actor_name }} <small class="text-muted">({{ log.actor_email }})</small>
+          {% else %}
+            <span class="text-muted fst-italic">System</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" class="text-center text-muted py-4">No audit log entries match the filter.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page > 1 or has_next %}
+  {{ pagination(page, has_next, 'admin.audit_logs', request.args) }}
+{% endif %}
+{% endblock %}
