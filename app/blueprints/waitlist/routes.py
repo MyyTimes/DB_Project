@@ -1,12 +1,23 @@
-from flask import abort, flash, g, redirect, render_template, url_for
+from flask import abort, flash, g, redirect, render_template, request, url_for
 from psycopg2 import OperationalError, errors as pgerr
 
 from app.auth import login_required
 from app.database import execute, query, transaction
-from app.services.waitlist import on_seat_freed
+from app.services.waitlist import on_seat_freed, release_expired_holds
 
 from . import bp
 from . import queries as q
+
+
+@bp.before_app_request
+def expire_old_holds():
+    if request.endpoint == "static":
+        return
+    try:
+        release_expired_holds()
+    except OperationalError:
+        pass
+
 
 def _held_seat_count():
     if g.get("user_id") is None:

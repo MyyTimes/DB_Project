@@ -33,8 +33,16 @@ def seed(cur, fake, small=False):
         workshop_ids.append((wid, cat_name, price, w_created_at))
         for k in range(3):
             is_video = k == 2 and random.random() < 0.4
-            url = (f"https://videos.example.com/fabersql/{wid}.mp4" if is_video
-                   else f"https://picsum.photos/seed/fabersql-{wid}-{k}/800/600")
+            SAMPLE_VIDEOS = [
+                "https://www.w3schools.com/html/mov_bbb.mp4",
+                "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+            ]
+
+            url = (
+                random.choice(SAMPLE_VIDEOS)
+                if is_video
+                else f"https://picsum.photos/seed/fabersql-{wid}-{k}/800/600"
+            )
             cur.execute("""
                 INSERT INTO workshop_media (workshop_id, media_url, media_type, is_thumbnail)
                 VALUES (%s, %s, %s, %s)""",
