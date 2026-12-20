@@ -55,6 +55,12 @@
                         {% if has_endpoint('admin.index') %}
                         <li><a class="dropdown-item" href="{{ url_for('admin.index') }}">Users &amp; applications</a></li>
                         {% endif %}
+                        {% if has_endpoint('admin.category_completers') %}
+                        <li><a class="dropdown-item" href="{{ url_for('admin.category_completers') }}">Category completers</a></li>
+                        {% endif %}
+                        {% if has_endpoint('admin.audit_logs') %}
+                        <li><a class="dropdown-item" href="{{ url_for('admin.audit_logs') }}">Audit logs</a></li>
+                        {% endif %}
                         {% endif %}
                     </ul>
                 </li>
