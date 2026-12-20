@@ -47,7 +47,7 @@ SELECT
     u.full_name,
     u.email,
     ia.background_info,
-    ia.submitted_at,
+    ia.submitted_at AT TIME ZONE 'Europe/Istanbul' AS submitted_at,
     (
         SELECT COUNT(*)
         FROM bookings b
@@ -182,7 +182,7 @@ SELECT
     al.record_id,
     al.old_status,
     al.new_status,
-    al.changed_at,
+    al.changed_at AT TIME ZONE 'Europe/Istanbul' AS changed_at,
     al.actor_user_id,
     u.full_name AS actor_name,
     u.email     AS actor_email

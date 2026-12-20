@@ -21,7 +21,8 @@ RETURNING user_id, full_name, email, role;
 """
 
 GET_PROFILE = """
-SELECT user_id, full_name, email, phone_number, role, created_at
+SELECT user_id, full_name, email, phone_number, role,
+       created_at AT TIME ZONE 'Europe/Istanbul' AS created_at
 FROM users
 WHERE user_id = %s
   AND is_deleted = FALSE;
@@ -52,7 +53,9 @@ WHERE user_id = %s
 """
 
 LIST_USER_APPLICATIONS = """
-SELECT application_id, background_info, status, submitted_at, reviewed_at
+SELECT application_id, background_info, status,
+       submitted_at AT TIME ZONE 'Europe/Istanbul' AS submitted_at,
+       reviewed_at AT TIME ZONE 'Europe/Istanbul' AS reviewed_at
 FROM instructor_applications
 WHERE user_id = %s
 ORDER BY submitted_at DESC, application_id DESC;

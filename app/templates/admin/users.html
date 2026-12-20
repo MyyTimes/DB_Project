@@ -38,7 +38,7 @@
         <td>{{ a.attended_workshops }}</td>
         <td>{{ a.prior_rejections }}</td>
         <td>{{ a.avg_review_rating if a.avg_review_rating is not none else '—' }}</td>
-        <td class="text-nowrap">{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
+        <td class="text-nowrap">{{ a.submitted_at.strftime('%d.%m.%Y %H:%M') if a.submitted_at else '' }}</td>
         <td class="text-end text-nowrap">
           <form method="post" action="{{ url_for('admin.approve_application', application_id=a.application_id) }}"
                 class="d-inline-flex gap-1 align-items-center">

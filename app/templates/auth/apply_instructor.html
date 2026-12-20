@@ -61,7 +61,7 @@
                                 <span class="badge bg-warning text-dark">PENDING</span>
                             {% endif %}
                         </td>
-                        <td class="text-nowrap">{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
+                        <td class="text-nowrap">{{ a.submitted_at.strftime('%d.%m.%Y %H:%M') if a.submitted_at else '' }}</td>
                         <td class="text-end text-nowrap">
                             {% if a.status == 'PENDING' %}
                             <form method="post"
