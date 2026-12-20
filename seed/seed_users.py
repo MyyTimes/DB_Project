@@ -6,6 +6,24 @@ DEMO_PASSWORD = "Demo1234!"
 TR_ASCII = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
 NOW = datetime.now(timezone.utc)
 
+BACKGROUND_TEMPLATES = [
+    "Eight years of studio pottery and wheel-throwing experience, teaching small beginner groups on weekends.",
+    "Trained pastry chef specializing in sourdough baking, laminated doughs, and hands-on home kitchen techniques.",
+    "Documentary and street photographer with six years of mentoring amateur photographers on composition and natural light.",
+    "Classical and acoustic guitar instructor with a conservatory background and ten years of private and group lessons.",
+    "Fine arts graduate focusing on watercolor, acrylic landscapes, and relaxed weekend painting sessions.",
+    "Independent woodworker building hand-cut joinery furniture and running introductory hand-tool workshops.",
+    "Specialty coffee roaster and barista trainer hosting espresso extraction, latte art, and pour-over brewing classes.",
+    "Textile artist experienced in hand weaving, botanical dyeing, and modern embroidery for absolute beginners.",
+    "Home cook and culinary educator passionate about regional Turkish mezes, handmade pasta, and seasonal cooking.",
+    "Bench jeweler crafting silver rings and brass pendants, with five years of teaching safe studio soldering.",
+    "Certified dance instructor leading social Latin and traditional folk dance classes for adults of all levels.",
+    "Portrait photographer and retouching specialist offering practical lighting and mobile editing workshops.",
+    "Tailor and pattern maker teaching sewing machine basics, garment alterations, and sustainable upcycling.",
+    "Piano teacher focused on sight-reading, chord accompaniment, and practical music theory for adult learners.",
+    "Ceramicist and glaze chemist guiding students through hand-building, surface decoration, and kiln firing basics.",
+]
+
 def email_for(first, last, i):
     return f"{first}.{last}{i}".translate(TR_ASCII).lower().replace(" ", "") + "@example.com"
 
@@ -50,7 +68,7 @@ def seed(cur, fake, small=False):
             INSERT INTO instructor_applications
             (user_id, background_info, status, submitted_at, reviewed_by, reviewed_at)
             VALUES (%s, %s, %s, %s, %s, %s)""",
-            (uid, fake.paragraph(nb_sentences=4), status, submitted, admin, reviewed))
+            (uid, random.choice(BACKGROUND_TEMPLATES), status, submitted, admin, reviewed))
 
     for uid in ids["INSTRUCTOR"]:
         apply(uid, "APPROVED")
