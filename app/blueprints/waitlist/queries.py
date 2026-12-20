@@ -25,7 +25,8 @@ MY_WAITLIST = """
     )
     SELECT e.waitlist_id, e.status,
            e.joined_at AT TIME ZONE 'Europe/Istanbul' AS joined_local,
-           e.notified_at AT TIME ZONE 'Europe/Istanbul' AS notified_local,
+           (e.notified_at + INTERVAL '24 hours') AT TIME ZONE 'Europe/Istanbul' AS held_until_local,
+           e.notified_at > NOW() - INTERVAL '24 hours' AS hold_active,
            q.position, q.queue_length,
            s.session_id, s.group_name, w.workshop_id, w.title
     FROM waitlist_entries e
@@ -47,4 +48,12 @@ RELEASE_SEAT = """
     UPDATE sessions
     SET remaining_capacity = remaining_capacity + 1
     WHERE session_id = %s
+"""
+
+HELD_SEAT_COUNT = """
+    SELECT COUNT(*) AS held
+    FROM waitlist_entries
+    WHERE user_id = %s
+      AND status = 'NOTIFIED'
+      AND notified_at > NOW() - INTERVAL '24 hours'
 """

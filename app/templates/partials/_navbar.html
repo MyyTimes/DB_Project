@@ -56,7 +56,12 @@
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('bookings.my_groups') }}">My groups</a></li>
                 {% endif %}
                 {% if has_endpoint('waitlist.my_waitlist') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('waitlist.my_waitlist') }}">My waitlist</a></li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('waitlist.my_waitlist') }}">My waitlist
+                        {% set held = held_seat_count() %}
+                        {% if held %}<span class="badge text-bg-success" title="A seat is held for you">{{ held }}</span>{% endif %}
+                    </a>
+                </li>
                 {% endif %}
                 {% if has_endpoint('reviews.my_reviews') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('reviews.my_reviews') }}">My reviews</a></li>
