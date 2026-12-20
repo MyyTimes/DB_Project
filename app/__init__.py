@@ -1,5 +1,5 @@
 """FaberSQL Flask application factory."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import psycopg2
 from flask import Flask, current_app, render_template
@@ -73,7 +73,23 @@ def _register_error_handlers(app):
         return render_template("errors/500.html"), 500
 
 
+TURKEY = timezone(timedelta(hours=3))  # Turkey has stayed on UTC+3 all year since 2016
+
+
 def _register_template_helpers(app):
+    @app.template_filter("local_dt")
+    def local_dt(value, fmt="%d.%m.%Y %H:%M"):
+        """Show a timestamp in Turkey time: {{ m.start_time|local_dt }} -> 24.12.2026 13:00.
+
+        A timestamptz value from psycopg2 is converted from UTC; a naive value is
+        already local (e.g. "... AT TIME ZONE 'Europe/Istanbul'") and is left as it is.
+        """
+        if value is None:
+            return ""
+        if getattr(value, "tzinfo", None) is not None:
+            value = value.astimezone(TURKEY)
+        return value.strftime(fmt)
+
     @app.context_processor
     def inject_helpers():
         return {

@@ -10,6 +10,33 @@
 </nav>
 <h1 class="h3 mb-3">Instructor dashboard</h1>
 
+<form class="row g-2 align-items-end mb-3" method="get">
+    <div class="col-auto">
+        <label class="form-label small mb-1" for="date_from">Groups starting from</label>
+        <input class="form-control" id="date_from" name="date_from" type="date"
+               value="{{ period.date_from.isoformat() if period.date_from }}">
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-1" for="date_to">to</label>
+        <input class="form-control" id="date_to" name="date_to" type="date"
+               value="{{ period.date_to.isoformat() if period.date_to }}">
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-outline-secondary" type="submit">Filter</button>
+        {% if period.date_from or period.date_to %}
+        <a class="btn btn-link" href="{{ url_for('instructors.dashboard', user_id=i.user_id) }}">All time</a>
+        {% endif %}
+    </div>
+</form>
+{% if period.date_from or period.date_to %}
+<p class="text-body-secondary small">
+    Showing groups whose first lesson is
+    {% if period.date_from %}on or after {{ period.date_from.strftime('%d.%m.%Y') }}{% endif %}
+    {% if period.date_from and period.date_to %} and {% endif %}
+    {% if period.date_to %}on or before {{ period.date_to.strftime('%d.%m.%Y') }}{% endif %} (Turkey time).
+</p>
+{% endif %}
+
 <div class="row g-3 mb-4">
     {% for label, value in [
         ('Earnings', '%.2f TRY'|format(totals.earned)),

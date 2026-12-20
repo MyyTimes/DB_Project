@@ -46,7 +46,7 @@
         <tr>
             <td><a href="{{ url_for('sessions.session_detail', session_id=s.session_id) }}">{{ s.workshop_title }}</a></td>
             <td>{{ s.group_name }}</td>
-            <td>{{ s.venue_name }}, {{ s.city }}</td>
+            <td><a href="{{ url_for('locations.list_locations', city=s.city) }}">{{ s.venue_name }}</a>, {{ s.city }}</td>
             <td class="text-nowrap small">
                 {% if s.first_local %}
                 {{ s.first_local.strftime('%d.%m.%Y') }}{% if s.meeting_count > 1 %} – {{ s.last_local.strftime('%d.%m.%Y') }}{% endif %}
