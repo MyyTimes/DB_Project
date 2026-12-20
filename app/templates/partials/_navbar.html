@@ -49,6 +49,9 @@
                         {% if has_endpoint('reports.revenue') %}
                         <li><a class="dropdown-item" href="{{ url_for('reports.revenue') }}">Revenue</a></li>
                         {% endif %}
+                        {% if has_endpoint('bookings.admin_bookings') %}
+                        <li><a class="dropdown-item" href="{{ url_for('bookings.admin_bookings') }}">Bookings &amp; payments</a></li>
+                        {% endif %}
                         {% if has_endpoint('categories.list_categories') %}
                         <li><a class="dropdown-item" href="{{ url_for('categories.list_categories') }}">Categories</a></li>
                         {% endif %}

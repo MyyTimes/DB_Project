@@ -8,8 +8,9 @@
   <tbody>
   {% for r in rows %}
   <tr>
-    <td>{{ r.title }}</td><td>{{ r.group_name }}</td>
-    <td>{{ r.first_start.strftime('%d %b %Y') }}</td>
+    <td><a href="{{ url_for('workshops.workshop_detail', workshop_id=r.workshop_id) }}">{{ r.title }}</a></td>
+    <td><a href="{{ url_for('sessions.session_detail', session_id=r.session_id) }}">{{ r.group_name }}</a></td>
+    <td>{{ r.first_start|local_dt('%d %b %Y') }}</td>
     <td><span class="badge text-bg-{{ {'CONFIRMED':'success','PENDING':'warning','CANCELLED':'secondary'}[r.status] }}">{{ r.status }}</span></td>
     <td>{{ r.final_price }} TRY{% if r.final_price < r.list_price %} <s class="text-body-secondary">{{ r.list_price }}</s>{% endif %}
         {% if r.payment_status %}<br><small>{{ r.payment_status }}</small>{% endif %}</td>
@@ -17,7 +18,10 @@
     <td>{% if r.can_cancel %}
       <form method="post" action="{{ url_for('bookings.cancel_booking', booking_id=r.booking_id) }}"
             data-confirm="Cancel this booking? The payment is refunded.">
-        <button class="btn btn-sm btn-outline-danger">Cancel</button></form>{% endif %}</td>
+        <button class="btn btn-sm btn-outline-danger">Cancel</button></form>
+      {% elif r.can_retry %}
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('bookings.create_booking', session_id=r.session_id) }}">Try again</a>
+      {% endif %}</td>
   </tr>
   {% endfor %}
   </tbody></table></div>

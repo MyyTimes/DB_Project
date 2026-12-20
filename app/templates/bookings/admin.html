@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "partials/_pagination.html" import pagination %}
+{% block title %}Bookings and payments{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Bookings and payments</h1>
+<p class="text-body-secondary small mb-3">Every booking with its payment. Times are Turkey time.</p>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-md-3"><label class="form-label small mb-1" for="q">User or booking #</label>
+    <input class="form-control form-control-sm" id="q" name="q" value="{{ f.q or '' }}" placeholder="name, e-mail or 1490"></div>
+  <div class="col-md-2"><label class="form-label small mb-1" for="status">Booking</label>
+    <select class="form-select form-select-sm" id="status" name="status"><option value="">All</option>
+      {% for v in ['CONFIRMED', 'PENDING', 'CANCELLED'] %}<option {{ 'selected' if f.status == v }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small mb-1" for="pay">Payment</label>
+    <select class="form-select form-select-sm" id="pay" name="pay"><option value="">All</option>
+      {% for v in ['APPROVED', 'REJECTED', 'REFUNDED'] %}<option {{ 'selected' if f.pay == v }}>{{ v }}</option>{% endfor %}
+      <option value="NONE" {{ 'selected' if f.pay == 'NONE' }}>No payment</option></select></div>
+  <div class="col-md-2"><label class="form-label small mb-1" for="method">Method</label>
+    <select class="form-select form-select-sm" id="method" name="method"><option value="">All</option>
+      {% for v in ['CREDIT_CARD', 'DEBIT_CARD', 'WALLET'] %}<option value="{{ v }}" {{ 'selected' if f.method == v }}>{{ v|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label small mb-1">Booked between</label>
+    <div class="d-flex gap-1">
+      <input class="form-control form-control-sm" type="date" name="from" value="{{ f.date_from or '' }}" aria-label="From">
+      <input class="form-control form-control-sm" type="date" name="to" value="{{ f.date_to or '' }}" aria-label="To">
+    </div></div>
+  <div class="col-12 d-flex gap-2">
+    <button class="btn btn-primary btn-sm">Filter</button>
+    <a class="btn btn-link btn-sm" href="{{ url_for('bookings.admin_bookings') }}">Clear filters</a>
+  </div>
+</form>
+
+<div class="row g-2 mb-3 small">
+  <div class="col-md-4"><div class="border rounded p-2 h-100">
+    <div class="text-body-secondary">Bookings</div>
+    <div class="fs-5 fw-semibold">{{ totals.bookings }}</div>
+    {{ totals.confirmed }} confirmed · {{ totals.cancelled }} cancelled · {{ totals.pending }} pending</div></div>
+  <div class="col-md-4"><div class="border rounded p-2 h-100">
+    <div class="text-body-secondary">Collected (approved payments)</div>
+    <div class="fs-5 fw-semibold">{{ totals.collected }} TRY</div>
+    coupon discounts {{ totals.discounts }} TRY</div></div>
+  <div class="col-md-4"><div class="border rounded p-2 h-100">
+    <div class="text-body-secondary">Refunded</div>
+    <div class="fs-5 fw-semibold">{{ totals.refunded }} TRY</div>
+    {{ totals.rejected }} rejected payment(s)</div></div>
+</div>
+
+<div class="table-responsive"><table class="table table-sm align-middle">
+  <thead><tr><th>#</th><th>Booked</th><th>User</th><th>Workshop · group</th><th>Status</th>
+             <th class="text-end">Price (TRY)</th><th>Coupon</th><th>Payment</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.booking_id }}</td>
+    <td class="text-nowrap">{{ r.booked_at|local_dt }}</td>
+    <td>{{ r.full_name }}<br><small class="text-body-secondary">{{ r.email }}</small></td>
+    <td><a href="{{ url_for('workshops.workshop_detail', workshop_id=r.workshop_id) }}">{{ r.title }}</a><br>
+        <small><a href="{{ url_for('sessions.session_detail', session_id=r.session_id) }}">{{ r.group_name }}</a></small></td>
+    <td><span class="badge text-bg-{{ {'CONFIRMED': 'success', 'PENDING': 'warning', 'CANCELLED': 'secondary'}[r.status] }}">{{ r.status }}</span></td>
+    <td class="text-end">{{ r.final_price }}{% if r.final_price < r.list_price %}<br><s class="small text-body-secondary">{{ r.list_price }}</s>{% endif %}</td>
+    <td>{{ r.coupon_code or '' }}</td>
+    <td>{% if r.payment_status %}{{ r.payment_status }} · {{ r.payment_method|replace('_', ' ')|lower }}
+        <br><small class="text-body-secondary">{{ r.paid_at|local_dt }}</small>
+        {% else %}<span class="text-danger">no payment</span>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="text-center text-body-secondary py-3">No bookings match these filters.</td></tr>
+  {% endfor %}
+  </tbody></table></div>
+
+{{ pagination(page, has_next, 'bookings.admin_bookings', request.args) }}
+{% endblock %}

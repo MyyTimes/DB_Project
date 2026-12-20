@@ -4,12 +4,14 @@ FR-08, FR-09, FR-13, FR-14, NFR-04, NFR-10. Every multi-step action is one trans
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
 from psycopg2 import errors as pgerr
+from datetime import date
 
 from app.audit import log_status_change
 from app.auth import login_required, role_required          # Ömer (PR #34)
 from app.blueprints.coupons.services import CouponError, lock_and_apply_coupon   # Eren Oğuz (PR #36)
 from app.database import query, transaction
 from app.services.waitlist import on_seat_freed              # Eray (PR #32)
+
 
 from . import bp
 from . import queries as q
@@ -181,15 +183,21 @@ def attendance(session_id):
 
     if request.method == "POST" and meeting_id:
         present = set(request.form.getlist("present", type=int))
+        skipped = 0
         try:
             with transaction() as cur:
+                cur.execute(q.LOCK_SESSION_ROW, (session_id,))
                 for bid in request.form.getlist("booking", type=int):
                     cur.execute(q.UPSERT_ATTENDANCE, {"booking_id": bid, "meeting_id": meeting_id,
                                                       "session_id": session_id, "is_present": bid in present,
                                                       "marked_by": marker_id})
+                    skipped += cur.rowcount == 0
         except pgerr.ForeignKeyViolation:          # fk_attendance_meeting: lesson of another group
             flash("This lesson does not belong to this group.", "danger")
         else:
+            if skipped:
+                flash(f"{skipped} participant(s) not changed: their attendance is final "
+                      "because a certificate has been issued.", "warning")
             flash("Attendance saved.", "success")
         return redirect(url_for(".attendance", session_id=session_id, meeting_id=meeting_id))
 
@@ -249,3 +257,39 @@ def my_groups():
     groups = query(q.GROUP_SUMMARY, params)
     waiting = query(q.WAITING_CERTIFICATES, params)
     return render_template("bookings/groups.html", groups=groups, waiting=waiting)
+
+ADMIN_PAGE = 50
+
+def _date_arg(name):
+    try:
+        return date.fromisoformat(request.args.get(name, ""))
+    except ValueError:
+        return None
+
+
+def _choice(name, allowed):
+    value = request.args.get(name) or None
+    return value if value in allowed else None
+
+
+@bp.route("/admin")
+@role_required("ADMIN")
+def admin_bookings():
+    """Admin: every booking with its payment, filtered and paged."""
+    f = {
+        "status":    _choice("status", {"PENDING", "CONFIRMED", "CANCELLED"}),
+        "pay":       _choice("pay", {"APPROVED", "REJECTED", "REFUNDED", "NONE"}),
+        "method":    _choice("method", {"CREDIT_CARD", "DEBIT_CARD", "WALLET"}),
+        "date_from": _date_arg("from"),
+        "date_to":   _date_arg("to"),
+        "q":         (request.args.get("q") or "").strip() or None,
+    }
+    if f["date_from"] and f["date_to"] and f["date_from"] > f["date_to"]:
+        flash("The start date is after the end date; the date filter was ignored.", "warning")
+        f["date_from"] = f["date_to"] = None
+
+    page = max(request.args.get("page", 1, type=int), 1)
+    rows = query(q.ADMIN_BOOKINGS, {**f, "limit": ADMIN_PAGE + 1, "offset": (page - 1) * ADMIN_PAGE})
+    totals = query(q.ADMIN_BOOKING_TOTALS, f, one=True)
+    return render_template("bookings/admin.html", rows=rows[:ADMIN_PAGE], has_next=len(rows) > ADMIN_PAGE, \
+            page=page, totals=totals, f=f)
