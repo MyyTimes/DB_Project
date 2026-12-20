@@ -190,7 +190,13 @@ def edit_workshop(workshop_id):
 def delete_workshop(workshop_id):
     workshop = query(q.GET_WORKSHOP_FOR_EDIT, (workshop_id,), one=True)
     _check_owner_or_admin(workshop)
-
+    if query(q.WORKSHOP_HAS_ACTIVE_BOOKINGS, (workshop_id,), one=True)["busy"]:
+        flash(
+            "This workshop has groups with confirmed bookings that have not finished yet, "
+            "so it cannot be deleted. Cancel or finish those groups first.",
+            "danger",
+        )
+        return redirect(url_for(".workshop_detail", workshop_id=workshop_id))
     execute(q.SOFT_DELETE_WORKSHOP, (workshop_id,))
     flash(f"Workshop '{workshop['title']}' archived (soft deleted).", "success")
     return redirect(url_for(".list_workshops"))
