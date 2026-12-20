@@ -19,7 +19,9 @@
             </td>
             <td>{{ e.group_name }}</td>
             <td>
-                {% if e.status == 'NOTIFIED' %}<span class="badge text-bg-success">A seat is held for you</span>
+                {% if e.status == 'NOTIFIED' and e.hold_active %}<span class="badge text-bg-success">A seat is held for you</span>
+                <div class="small text-body-secondary">Book before {{ e.held_until_local.strftime('%d.%m.%Y %H:%M') }}</div>
+                {% elif e.status == 'NOTIFIED' %}<span class="badge text-bg-secondary">Hold expired</span>
                 {% elif e.status == 'WAITING' %}<span class="badge text-bg-warning">Waiting</span>
                 {% else %}<span class="badge text-bg-secondary">Expired</span>{% endif %}
             </td>

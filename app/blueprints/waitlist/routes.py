@@ -1,5 +1,5 @@
 from flask import abort, flash, g, redirect, render_template, url_for
-from psycopg2 import errors as pgerr
+from psycopg2 import OperationalError, errors as pgerr
 
 from app.auth import login_required
 from app.database import execute, query, transaction
@@ -7,6 +7,19 @@ from app.services.waitlist import on_seat_freed
 
 from . import bp
 from . import queries as q
+
+def _held_seat_count():
+    if g.get("user_id") is None:
+        return 0
+    try:
+        return query(q.HELD_SEAT_COUNT, (g.user_id,), one=True)["held"]
+    except OperationalError:
+        return 0
+
+
+@bp.app_context_processor
+def inject_held_seat_count():
+    return {"held_seat_count": _held_seat_count}
 
 
 @bp.route("/")
