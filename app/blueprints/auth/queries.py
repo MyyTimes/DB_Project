@@ -7,6 +7,13 @@ WHERE LOWER(email) = LOWER(%s)
   AND is_deleted = FALSE;
 """
 
+GET_USER_FOR_RESET = """
+SELECT user_id, full_name, email, password_hash, is_banned
+FROM users
+WHERE user_id = %s
+  AND is_deleted = FALSE;
+"""
+
 INSERT_USER = """
 INSERT INTO users (full_name, email, password_hash, phone_number, role)
 VALUES (%(full_name)s, %(email)s, %(password_hash)s, %(phone_number)s, 'USER')
@@ -55,4 +62,12 @@ INSERT_INSTRUCTOR_APPLICATION = """
 INSERT INTO instructor_applications (user_id, background_info)
 VALUES (%s, %s)
 RETURNING application_id, status, submitted_at;
+"""
+
+WITHDRAW_INSTRUCTOR_APPLICATION = """
+DELETE FROM instructor_applications
+WHERE application_id = %s
+  AND user_id = %s
+  AND status = 'PENDING'
+RETURNING application_id;
 """

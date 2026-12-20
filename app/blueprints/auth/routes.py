@@ -1,5 +1,6 @@
 import bcrypt
-from flask import flash, g, redirect, render_template, request, session, url_for
+from flask import current_app, flash, g, redirect, render_template, request, session, url_for
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from psycopg2 import errors as pgerr
 
 from app.auth import is_safe_next_url, login_required
@@ -133,6 +134,103 @@ def login():
     return (
         render_template("auth/login.html", form=form, errors=errors, next_url=next_url),
         401 if errors and request.method == "POST" else 200,
+    )
+
+
+def _reset_serializer():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="password-reset")
+
+
+def _make_reset_token(user_row):
+    return _reset_serializer().dumps(
+        {"uid": user_row["user_id"], "pwh": user_row["password_hash"][-12:]}
+    )
+
+
+def _verify_reset_token(token, max_age=900):
+    """Verify signed reset token (15 min TTL, single-use via password_hash suffix)."""
+    try:
+        payload = _reset_serializer().loads(token, max_age=max_age)
+    except (SignatureExpired, BadSignature):
+        return None
+    uid = payload.get("uid")
+    pwh = payload.get("pwh")
+    if not uid or not pwh:
+        return None
+    user = query(q.GET_USER_FOR_RESET, (uid,), one=True)
+    if user is None or user["is_banned"]:
+        return None
+    if user["password_hash"][-12:] != pwh:
+        return None
+    return user
+
+
+@bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if g.user_id is not None:
+        return redirect(url_for(".profile"))
+
+    form, errors = {}, {}
+    reset_url = None
+    submitted = False
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        form = {"email": email}
+        if not email:
+            errors["email"] = "Email address is required."
+        elif not _validate_basic_email(email):
+            errors["email"] = "Enter a valid email address."
+        else:
+            submitted = True
+            user = query(q.GET_USER_FOR_LOGIN, (email,), one=True)
+            if user is not None and not user["is_banned"]:
+                token = _make_reset_token(user)
+                reset_url = url_for(".reset_password", token=token, _external=True)
+
+    return (
+        render_template(
+            "auth/forgot_password.html",
+            form=form,
+            errors=errors,
+            submitted=submitted,
+            reset_url=reset_url,
+        ),
+        400 if errors else 200,
+    )
+
+
+@bp.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    if g.user_id is not None:
+        return redirect(url_for(".profile"))
+
+    user = _verify_reset_token(token)
+    if user is None:
+        flash("This password reset link is invalid or has expired. Please request a new one.", "warning")
+        return redirect(url_for(".forgot_password"))
+
+    errors = {}
+    if request.method == "POST":
+        new_password = request.form.get("new_password", "")
+        new_password_confirm = request.form.get("new_password_confirm", "")
+
+        if not new_password:
+            errors["new_password"] = "New password is required."
+        elif len(new_password) < 8:
+            errors["new_password"] = "Password must be at least 8 characters."
+
+        if new_password != new_password_confirm:
+            errors["new_password_confirm"] = "Passwords do not match."
+
+        if not errors:
+            execute(q.UPDATE_PASSWORD, (_hash_password(new_password), user["user_id"]))
+            flash("Your password has been reset. You can now log in.", "success")
+            return redirect(url_for(".login"))
+
+    return (
+        render_template("auth/reset_password.html", user=user, errors=errors),
+        400 if errors else 200,
     )
 
 
@@ -301,3 +399,19 @@ def apply_instructor():
         ),
         400 if errors else 200,
     )
+
+
+@bp.route("/applications/<int:application_id>/withdraw", methods=["POST"])
+@login_required
+def withdraw_application(application_id):
+    """Withdraw (hard-DELETE) the logged-in user's own PENDING instructor application."""
+    deleted = execute(q.WITHDRAW_INSTRUCTOR_APPLICATION, (application_id, g.user_id))
+    if deleted is None:
+        flash("Pending application not found or already reviewed.", "warning")
+    else:
+        flash(f"Application #{application_id} withdrawn.", "info")
+
+    next_url = request.form.get("next", "")
+    if is_safe_next_url(next_url):
+        return redirect(next_url)
+    return redirect(url_for(".apply_instructor"))
