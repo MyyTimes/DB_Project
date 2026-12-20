@@ -6,7 +6,9 @@
     <span class="badge bg-secondary mb-1">{{ workshop.category_name }}</span>
     <h1 class="h2 mb-1">{{ workshop.title }}</h1>
     <p class="text-muted mb-0">
-      <a href="{{ url_for('instructors.instructor_profile', user_id=workshop.instructor_id) }}">{{ workshop.instructor_name }}</a>
+    Instructor:
+    <a href="{{ url_for('instructors.instructor_profile', user_id=workshop.instructor_id) }}">{{ workshop.instructor_name }}</a>
+    · Duration: {{ workshop.duration_minutes }} min
     </p>
   </div>
   <div class="text-end">
