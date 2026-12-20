@@ -2,7 +2,7 @@
 {% block title %}Book · {{ s.title }}{% endblock %}
 {% block content %}
 <h1 class="h3">{{ s.title }} <small class="text-body-secondary">· {{ s.group_name }}</small></h1>
-<p>First lesson: {{ s.first_start.strftime('%d %b %Y %H:%M') if s.first_start else '—' }} UTC ·
+<p>First lesson: {{ s.first_start|local_dt('%d %b %Y %H:%M') if s.first_start else '—' }} ·
    Free seats: <b>{{ s.remaining_capacity }}</b> / {{ s.capacity }} · List price: <b>{{ s.price }} TRY</b></p>
 
 <form method="post" action="{{ url_for('bookings.create_booking', session_id=s.session_id) }}" class="card card-body" style="max-width:520px">

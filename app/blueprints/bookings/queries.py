@@ -55,10 +55,16 @@ COUPON_RETURN = "UPDATE coupons SET used_count = used_count - 1 WHERE coupon_id 
 
 MY_BOOKINGS = """
     SELECT b.booking_id, b.status, b.list_price, b.final_price, b.booked_at, b.is_attended,
-           s.session_id, s.group_name, w.title,
+           s.session_id, s.group_name, w.workshop_id, w.title,
            MIN(m.start_time) AS first_start, MAX(m.end_time) AS last_end,
            p.status AS payment_status, c.certificate_code,
-           (b.status <> 'CANCELLED' AND NOT b.is_attended AND MIN(m.start_time) > NOW()) AS can_cancel
+           (b.status <> 'CANCELLED' AND NOT b.is_attended AND MIN(m.start_time) > NOW()) AS can_cancel,
+           -- rejected payment: offer a new booking while the group has not started, has a free seat
+           -- and the user has no other active booking in it
+           (p.status = 'REJECTED' AND MIN(m.start_time) > NOW() AND s.remaining_capacity > 0
+            AND NOT EXISTS (SELECT 1 FROM bookings b2
+                            WHERE b2.user_id = b.user_id AND b2.session_id = b.session_id
+                              AND b2.status <> 'CANCELLED')) AS can_retry
     FROM bookings b
     JOIN sessions s          ON s.session_id  = b.session_id
     JOIN workshops w         ON w.workshop_id = s.workshop_id
@@ -95,7 +101,7 @@ MEETINGS = """
     FROM session_meetings WHERE session_id = %s ORDER BY start_time
 """
 ATTENDANCE_SHEET = """
-    SELECT b.booking_id, u.full_name, a.is_present
+    SELECT b.booking_id, u.full_name, a.is_present, b.is_attended
     FROM bookings b
     JOIN users u ON u.user_id = b.user_id
     LEFT JOIN meeting_attendance a ON a.booking_id = b.booking_id AND a.meeting_id = %(meeting_id)s
@@ -108,6 +114,7 @@ UPSERT_ATTENDANCE = """
     SELECT b.booking_id, %(meeting_id)s, b.session_id, %(is_present)s, %(marked_by)s
     FROM bookings b
     WHERE b.booking_id = %(booking_id)s AND b.session_id = %(session_id)s AND b.status = 'CONFIRMED'
+      AND NOT b.is_attended     -- attendance is final once the certificate basis is set
       AND EXISTS (SELECT 1 FROM session_meetings m
                   WHERE m.meeting_id = %(meeting_id)s AND m.start_time <= NOW())
     ON CONFLICT (booking_id, meeting_id)
@@ -280,3 +287,47 @@ DELETE_LESSON_ATTENDANCE = """
     DELETE FROM meeting_attendance
     WHERE session_id = %(sid)s AND meeting_id = %(meeting_id)s
 """
+
+# ------------------------------------------------------------ admin: booking and payment history
+_ADMIN_FROM ="""
+    FROM bookings b
+    JOIN users u ON u.user_id=b.user_id
+    JOIN sessions s ON s.session_id=b.session_id
+    JOIN workshops w ON w.workshop_id=s.workshop_id
+    LEFT JOIN coupons cp ON cp.coupon_id=b.coupon_id
+    LEFT JOIN payments p ON p.booking_id=b.booking_id
+    WHERE (%(status)s::text IS NULL OR b.status= %(status)s)
+        AND (%(pay)s::text  IS NULL OR COALESCE(p.status, 'NONE')= %(pay)s)
+        AND (%(method)s::text IS NULL OR p.payment_method = %(method)s)
+        AND (%(date_from)s::date IS NULL OR
+            b.booked_at >= %(date_from)s::date::timestamp AT TIME ZONE 'Europe/Istanbul')
+        AND (%(date_to)s::date IS NULL OR
+            b.booked_at < (%(date_to)s::date+1)::timestamp AT TIME ZONE 'Europe/Istanbul')
+        AND (%(q)s::text IS NULL OR u.full_name ILIKE '%%' || %(q)s || '%%'
+            OR u.email ILIKE '%%' || %(q)s || '%%' OR b.booking_id::text = %(q)s)
+""" 
+
+ADMIN_BOOKINGS = """
+    SELECT b.booking_id, b.booked_at, b.status, b.list_price, b.final_price,
+        u.full_name, u.email,
+        s.session_id, s.group_name, w.workshop_id, w.title,
+        cp.code AS coupon_code,
+        p.amount, p.payment_method, p.status AS payment_status, p.paid_at
+""" + _ADMIN_FROM + """
+    ORDER BY b.booked_at DESC, b.booking_id DESC
+    LIMIT %(limit)s OFFSET %(offset)s
+"""
+
+ADMIN_BOOKING_TOTALS = """
+    SELECT  COUNT(*) AS bookings,
+            COUNT(*) FILTER (WHERE b.status = 'CONFIRMED') AS confirmed,
+            COUNT(*) FILTER (WHERE b.status = 'CANCELLED') AS cancelled,
+            COUNT(*) FILTER (WHERE b.status = 'PENDING') AS pending,
+            COUNT(*) FILTER (WHERE p.status = 'REJECTED') AS rejected,
+            COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'APPROVED'), 0) AS collected,
+            COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'REFUNDED'), 0) AS refunded,
+            COALESCE(SUM(b.list_price - b.final_price)
+                FILTER (WHERE p.status = 'APPROVED'), 0) AS discounts
+""" + _ADMIN_FROM
+
+
