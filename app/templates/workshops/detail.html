@@ -6,7 +6,7 @@
     <span class="badge bg-secondary mb-1">{{ workshop.category_name }}</span>
     <h1 class="h2 mb-1">{{ workshop.title }}</h1>
     <p class="text-muted mb-0">
-      Instructor: <strong>{{ workshop.instructor_name }}</strong> · Duration: {{ workshop.duration_minutes }} min
+      <a href="{{ url_for('instructors.instructor_profile', user_id=workshop.instructor_id) }}">{{ workshop.instructor_name }}</a>
     </p>
   </div>
   <div class="text-end">
@@ -62,7 +62,7 @@
   <table class="table table-bordered align-middle">
     <thead class="table-light">
       <tr>
-        <th style="width: 28%;">First lesson (Turkey time)</th>
+        <th style="width: 28%;">First Meeting (UTC)</th>
         <th style="width: 37%;">Location</th>
         <th style="width: 20%;" class="text-center">Available Seats</th>
         <th style="width: 15%;" class="text-end">Action</th>
@@ -73,13 +73,16 @@
       <tr>
         <td>
           {% if s.first_meeting_at %}
-            {{ s.first_meeting_at|local_dt }}
+            {{ s.first_meeting_at.strftime('%Y-%m-%d %H:%M') }}
           {% else %}
             <span class="text-muted">TBA</span>
           {% endif %}
         </td>
         <td>{{ s.venue_name }} ({{ s.district }}, {{ s.city }})</td>
-        <td class="text-center">{{ s.remaining_capacity }} / {{ s.capacity }}</td>
+        <td class="text-center">
+          <b>{{ s.remaining_capacity }}</b> left<br>
+          <small class="text-body-secondary">{{ s.capacity - s.remaining_capacity }} / {{ s.capacity }} booked</small>
+        </td>
         <td class="text-end">
           {% if s.remaining_capacity > 0 %}
             {% if has_endpoint('bookings.create_booking') %}
