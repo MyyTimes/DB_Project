@@ -15,9 +15,6 @@
                 {% if has_endpoint('search.search') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('search.search') }}">Search</a></li>
                 {% endif %}
-                {% if has_endpoint('search.top_rated') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('search.top_rated') }}">Top rated</a></li>
-                {% endif %}
                 {% if has_endpoint('workshops.list_workshops') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('workshops.list_workshops') }}">Workshops</a></li>
                 {% endif %}
@@ -30,61 +27,67 @@
                 {% if has_endpoint('locations.list_locations') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('locations.list_locations') }}">Locations</a></li>
                 {% endif %}
-                {% if g.role in ('INSTRUCTOR', 'ADMIN') and has_endpoint('coupons.list_coupons') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('coupons.list_coupons') }}">Coupons</a></li>
-                {% endif %}
-                {% if g.role == 'ADMIN' and has_endpoint('reports.revenue') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('reports.revenue') }}">Revenue</a></li>
-                {% endif %}
-                {% if g.role == 'ADMIN' and has_endpoint('categories.list_categories') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('categories.list_categories') }}">Categories</a></li>
-                {% endif %}
-                {% if g.role == 'ADMIN' and has_endpoint('admin.index') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.index') }}">Admin</a></li>
+
+                {% if g.role in ('INSTRUCTOR', 'ADMIN') %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Manage</a>
+                    <ul class="dropdown-menu">
+                        {% if has_endpoint('coupons.list_coupons') %}
+                        <li><a class="dropdown-item" href="{{ url_for('coupons.list_coupons') }}">Coupons</a></li>
+                        {% endif %}
+                        {% if has_endpoint('bookings.my_groups') %}
+                        <li><a class="dropdown-item" href="{{ url_for('bookings.my_groups') }}">My groups</a></li>
+                        {% endif %}
+                        {% if g.role == 'INSTRUCTOR' and has_endpoint('instructors.dashboard') %}
+                        <li><a class="dropdown-item" href="{{ url_for('instructors.dashboard', user_id=g.user_id) }}">My dashboard</a></li>
+                        {% endif %}
+                        {% if g.role == 'ADMIN' %}
+                        <li><hr class="dropdown-divider"></li>
+                        {% if has_endpoint('reports.revenue') %}
+                        <li><a class="dropdown-item" href="{{ url_for('reports.revenue') }}">Revenue</a></li>
+                        {% endif %}
+                        {% if has_endpoint('categories.list_categories') %}
+                        <li><a class="dropdown-item" href="{{ url_for('categories.list_categories') }}">Categories</a></li>
+                        {% endif %}
+                        {% if has_endpoint('admin.index') %}
+                        <li><a class="dropdown-item" href="{{ url_for('admin.index') }}">Users &amp; applications</a></li>
+                        {% endif %}
+                        {% endif %}
+                    </ul>
+                </li>
                 {% endif %}
             </ul>
 
             <ul class="navbar-nav align-items-lg-center">
                 {% if g.user_id %}
-                {% if has_endpoint('bookings.my_bookings') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('bookings.my_bookings') }}">My bookings</a></li>
-                {% endif %}
-                {% if g.role == 'INSTRUCTOR' and has_endpoint('instructors.dashboard') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('instructors.dashboard', user_id=g.user_id) }}">My dashboard</a></li>
-                {% endif %}
-                {% if g.role in ('INSTRUCTOR', 'ADMIN') and has_endpoint('bookings.my_groups') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('bookings.my_groups') }}">My groups</a></li>
-                {% endif %}
-                {% if has_endpoint('waitlist.my_waitlist') %}
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('waitlist.my_waitlist') }}">My waitlist
-                        {% set held = held_seat_count() %}
-                        {% if held %}<span class="badge text-bg-success" title="A seat is held for you">{{ held }}</span>{% endif %}
-                    </a>
-                </li>
-                {% endif %}
-                {% if has_endpoint('reviews.my_reviews') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('reviews.my_reviews') }}">My reviews</a></li>
-                {% endif %}
-                {% if g.role == 'USER' and has_endpoint('auth.apply_instructor') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.apply_instructor') }}">Become an Instructor</a></li>
-                {% endif %}
-                <li class="nav-item">
-                    {% if has_endpoint('auth.profile') %}
-                    <a class="nav-link me-2" href="{{ url_for('auth.profile') }}">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                         {{ g.full_name }} <span class="badge text-bg-secondary">{{ g.role }}</span>
                     </a>
-                    {% else %}
-                    <span class="navbar-text me-3">{{ g.full_name }} <span class="badge text-bg-secondary">{{ g.role }}</span></span>
-                    {% endif %}
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {% if has_endpoint('auth.profile') %}
+                        <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">Profile</a></li>
+                        {% endif %}
+                        {% if has_endpoint('bookings.my_bookings') %}
+                        <li><a class="dropdown-item" href="{{ url_for('bookings.my_bookings') }}">My bookings</a></li>
+                        {% endif %}
+                        {% if has_endpoint('waitlist.my_waitlist') %}
+                        <li><a class="dropdown-item" href="{{ url_for('waitlist.my_waitlist') }}">My waitlist</a></li>
+                        {% endif %}
+                        {% if has_endpoint('reviews.my_reviews') %}
+                        <li><a class="dropdown-item" href="{{ url_for('reviews.my_reviews') }}">My reviews</a></li>
+                        {% endif %}
+                        {% if g.role == 'USER' and has_endpoint('auth.apply_instructor') %}
+                        <li><a class="dropdown-item" href="{{ url_for('auth.apply_instructor') }}">Become an instructor</a></li>
+                        {% endif %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="{{ url_for('auth.logout') }}">
+                                <button class="dropdown-item" type="submit">Log out</button>
+                            </form>
+                        </li>
+                    </ul>
                 </li>
-                {% if has_endpoint('auth.logout') %}
-                <li class="nav-item">
-                    <form method="post" action="{{ url_for('auth.logout') }}">
-                        <button class="btn btn-outline-secondary btn-sm" type="submit">Log out</button>
-                    </form>
-                </li>
-                {% endif %}
                 {% else %}
                 {% if has_endpoint('auth.login') %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Log in</a></li>
