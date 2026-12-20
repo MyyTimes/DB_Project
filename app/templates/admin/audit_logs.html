@@ -46,7 +46,7 @@
     <thead>
       <tr>
         <th>Log ID</th>
-        <th>Time (UTC)</th>
+        <th>Time (Turkey time)</th>
         <th>Table</th>
         <th>Record</th>
         <th>Transition</th>
@@ -57,7 +57,7 @@
       {% for log in logs %}
       <tr>
         <td>#{{ log.log_id }}</td>
-        <td class="text-nowrap">{{ log.changed_at.strftime('%Y-%m-%d %H:%M:%S') if log.changed_at else '' }}</td>
+        <td class="text-nowrap">{{ log.changed_at.strftime('%d.%m.%Y %H:%M:%S') if log.changed_at else '' }}</td>
         <td><code>{{ log.table_name }}</code></td>
         <td>#{{ log.record_id }}</td>
         <td class="text-nowrap">

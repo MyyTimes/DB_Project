@@ -9,7 +9,7 @@
         <p class="text-body-secondary mb-0 small">
             Role: <span class="badge text-bg-secondary">{{ user.role }}</span>
             {% if user.created_at %}
-            · Member since {{ user.created_at.strftime('%Y-%m-%d') }}
+            · Member since {{ user.created_at.strftime('%d.%m.%Y') }}
             {% endif %}
         </p>
     </div>
@@ -128,8 +128,8 @@
                             <span class="badge bg-warning text-dark">PENDING</span>
                         {% endif %}
                     </td>
-                    <td class="text-nowrap">{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
-                    <td class="text-nowrap">{{ a.reviewed_at.strftime('%Y-%m-%d %H:%M') if a.reviewed_at else '—' }}</td>
+                    <td class="text-nowrap">{{ a.submitted_at.strftime('%d.%m.%Y %H:%M') if a.submitted_at else '' }}</td>
+                    <td class="text-nowrap">{{ a.reviewed_at.strftime('%d.%m.%Y %H:%M') if a.reviewed_at else '—' }}</td>
                     <td class="text-end text-nowrap">
                         {% if a.status == 'PENDING' %}
                         <form method="post"
