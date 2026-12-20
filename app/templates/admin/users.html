@@ -1,11 +1,73 @@
 {% extends "base.html" %}
+{% from "partials/_pagination.html" import pagination %}
 {% block title %}Admin · Users · FaberSQL{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Users</h1>
-  <form method="get" class="d-flex gap-2 align-items-center">
-    <select name="role" class="form-select form-select-sm" onchange="this.form.submit()">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h3 mb-0">Pending applications ({{ pending_apps|length }})</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.audit_logs') }}">
+      Audit logs
+    </a>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('admin.category_completers') }}">
+      Category completers (Q-10)
+    </a>
+  </div>
+</div>
+
+<div class="table-responsive mb-5">
+  <table class="table table-sm table-hover align-middle">
+    <thead>
+      <tr>
+        <th>App ID</th>
+        <th>Applicant</th>
+        <th>Background</th>
+        <th>Attended</th>
+        <th>Prior Rejections</th>
+        <th>Avg Rating</th>
+        <th>Submitted</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in pending_apps %}
+      <tr>
+        <td>{{ a.application_id }}</td>
+        <td>{{ a.full_name }}<br><small class="text-muted">{{ a.email }}</small></td>
+        <td>{{ a.background_info }}</td>
+        <td>{{ a.attended_workshops }}</td>
+        <td>{{ a.prior_rejections }}</td>
+        <td>{{ a.avg_review_rating if a.avg_review_rating is not none else '—' }}</td>
+        <td class="text-nowrap">{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
+        <td class="text-end text-nowrap">
+          <form method="post" action="{{ url_for('admin.approve_application', application_id=a.application_id) }}"
+                class="d-inline-flex gap-1 align-items-center">
+            <input type="text" name="expertise" maxlength="100"
+                   class="form-control form-control-sm" style="width: 130px"
+                   placeholder="Expertise" aria-label="Instructor expertise">
+            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.reject_application', application_id=a.application_id) }}"
+                class="d-inline ms-1"
+                onsubmit="return confirm('Reject this instructor application?');">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-muted">No pending applications.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h2 class="h4 mb-0">Users ({{ total_users }})</h2>
+  <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+    <input type="search" name="q" value="{{ search_q }}"
+           class="form-control form-control-sm" style="width: 220px"
+           placeholder="Search name or email..." aria-label="Search users">
+    <select name="role" class="form-select form-select-sm" style="width: auto" onchange="this.form.submit()">
       <option value="">All roles</option>
       {% for r in ['USER', 'INSTRUCTOR', 'ADMIN'] %}
         <option value="{{ r }}" {% if role == r %}selected{% endif %}>{{ r }}</option>
@@ -16,10 +78,14 @@
              {% if show_deleted %}checked{% endif %} onchange="this.form.submit()">
       <label class="form-check-label small" for="showDeleted">Show deleted</label>
     </div>
+    <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+    {% if search_q or role or show_deleted %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.list_users') }}">Clear</a>
+    {% endif %}
   </form>
 </div>
 
-<div class="table-responsive mb-5">
+<div class="table-responsive mb-3">
   <table class="table table-sm table-hover align-middle">
     <thead>
       <tr>
@@ -68,50 +134,7 @@
   </table>
 </div>
 
-<h2 class="h4 mb-3">Pending Instructor Applications (Q-05)</h2>
-<div class="table-responsive">
-  <table class="table table-sm table-hover align-middle">
-    <thead>
-      <tr>
-        <th>App ID</th>
-        <th>Applicant</th>
-        <th>Background</th>
-        <th>Attended</th>
-        <th>Prior Rejections</th>
-        <th>Avg Rating</th>
-        <th>Submitted</th>
-        <th class="text-end">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for a in pending_apps %}
-      <tr>
-        <td>{{ a.application_id }}</td>
-        <td>{{ a.full_name }}<br><small class="text-muted">{{ a.email }}</small></td>
-        <td>{{ a.background_info }}</td>
-        <td>{{ a.attended_workshops }}</td>
-        <td>{{ a.prior_rejections }}</td>
-        <td>{{ a.avg_review_rating if a.avg_review_rating is not none else '—' }}</td>
-        <td class="text-nowrap">{{ a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else '' }}</td>
-        <td class="text-end text-nowrap">
-          <form method="post" action="{{ url_for('admin.approve_application', application_id=a.application_id) }}"
-                class="d-inline-flex gap-1 align-items-center">
-            <input type="text" name="expertise" maxlength="100"
-                   class="form-control form-control-sm" style="width: 130px"
-                   placeholder="Expertise" aria-label="Instructor expertise">
-            <button type="submit" class="btn btn-sm btn-success">Approve</button>
-          </form>
-          <form method="post" action="{{ url_for('admin.reject_application', application_id=a.application_id) }}"
-                class="d-inline ms-1"
-                onsubmit="return confirm('Reject this instructor application?');">
-            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
-          </form>
-        </td>
-      </tr>
-      {% else %}
-      <tr><td colspan="8" class="text-center text-muted">No pending applications.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
+{% if page > 1 or has_next %}
+  {{ pagination(page, has_next, 'admin.list_users', request.args) }}
+{% endif %}
 {% endblock %}
