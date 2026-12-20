@@ -2,10 +2,11 @@
 
 LIST_WORKSHOPS = """
     SELECT w.workshop_id, w.title, c.name AS category, u.full_name AS instructor_name,
-           w.price, w.duration_minutes
+       w.instructor_id, w.price, w.duration_minutes, wm.media_url AS cover_url
     FROM workshops w
     JOIN categories c ON c.category_id = w.category_id
     JOIN users u      ON u.user_id = w.instructor_id
+    LEFT JOIN workshop_media wm ON wm.workshop_id = w.workshop_id AND wm.is_thumbnail
     WHERE NOT w.is_deleted AND NOT c.is_deleted
     ORDER BY w.created_at DESC, w.workshop_id
     LIMIT %s OFFSET %s

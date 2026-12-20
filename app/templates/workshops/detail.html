@@ -6,7 +6,7 @@
     <span class="badge bg-secondary mb-1">{{ workshop.category_name }}</span>
     <h1 class="h2 mb-1">{{ workshop.title }}</h1>
     <p class="text-muted mb-0">
-      Instructor: <strong>{{ workshop.instructor_name }}</strong> · Duration: {{ workshop.duration_minutes }} min
+      <a href="{{ url_for('instructors.instructor_profile', user_id=workshop.instructor_id) }}">{{ workshop.instructor_name }}</a>
     </p>
   </div>
   <div class="text-end">
@@ -79,7 +79,10 @@
           {% endif %}
         </td>
         <td>{{ s.venue_name }} ({{ s.district }}, {{ s.city }})</td>
-        <td class="text-center">{{ s.remaining_capacity }} / {{ s.capacity }}</td>
+        <td class="text-center">
+          <b>{{ s.remaining_capacity }}</b> left<br>
+          <small class="text-body-secondary">{{ s.capacity - s.remaining_capacity }} / {{ s.capacity }} booked</small>
+        </td>
         <td class="text-end">
           {% if s.remaining_capacity > 0 %}
             {% if has_endpoint('bookings.create_booking') %}
