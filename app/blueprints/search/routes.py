@@ -10,6 +10,9 @@ from . import bp
 from . import queries as q
 
 PAGE = 10
+MIN_REVIEW_OPTIONS = (1, 2, 3, 5, 10)
+DEFAULT_MIN_REVIEWS = 2
+TOP_N = 3
 
 
 def _date_arg(name, default):
@@ -61,4 +64,20 @@ def search():
         categories=query(CATEGORY_TREE),
         cities=[row["city"] for row in query(q.CITIES)],
         sort_options=SORT_OPTIONS,
+    )
+
+
+@bp.route("/top-rated")
+def top_rated():
+    min_reviews = request.args.get("min_reviews", type=int)
+    if min_reviews not in MIN_REVIEW_OPTIONS:
+        min_reviews = DEFAULT_MIN_REVIEWS
+
+    rows = query(q.CATEGORY_CHAMPIONS, {"min_reviews": min_reviews, "top_n": TOP_N})
+
+    return render_template(
+        "search/top_rated.html",
+        rows=rows,
+        min_reviews=min_reviews,
+        min_review_options=MIN_REVIEW_OPTIONS,
     )

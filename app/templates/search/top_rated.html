@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Top rated workshops{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Top rated workshops</h1>
+<p class="text-body-secondary">The best three ranks in every main category. Workshops with the same average share a rank.</p>
+
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-auto">
+        <label class="form-label" for="min_reviews">Minimum number of reviews</label>
+        <select class="form-select" id="min_reviews" name="min_reviews">
+            {% for n in min_review_options %}
+            <option value="{{ n }}" {{ 'selected' if n == min_reviews }}>{{ n }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary" type="submit">Apply</button>
+    </div>
+</form>
+
+{% for category, workshops in rows|groupby('main_category') %}
+<section class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">{{ category }}</h2>
+        <a class="small" href="{{ url_for('search.search', category_id=workshops[0].root_id) }}">Search in this category</a>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr><th>Rank</th><th class="w-50">Workshop</th><th>Rating</th><th class="text-end">Reviews</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for w in workshops %}
+            <tr>
+                <td><span class="badge {{ 'text-bg-warning' if w.rank_in_category == 1 else 'text-bg-secondary' }}">{{ w.rank_in_category }}</span></td>
+                <td class="fw-semibold">{{ w.title }}</td>
+                <td class="text-nowrap">
+                    <span class="rating" style="--rating: {{ w.avg_rating }}"></span>
+                    <span class="small text-body-secondary">{{ w.avg_rating }}</span>
+                </td>
+                <td class="text-end">{{ w.review_count }}</td>
+                <td class="text-end">
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('workshops.workshop_detail', workshop_id=w.workshop_id) }}">View</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% else %}
+<p class="text-body-secondary">No workshop has that many reviews yet.</p>
+{% endfor %}
+{% endblock %}
