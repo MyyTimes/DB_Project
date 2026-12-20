@@ -58,14 +58,15 @@ INSERT_COUPON = """
     INSERT INTO coupons (workshop_id, code, discount_type, discount_value,
                          base_price, usage_limit, valid_until)
     VALUES (%(workshop_id)s, %(code)s, %(discount_type)s, %(discount_value)s,
-            %(base_price)s, %(usage_limit)s, %(valid_until)s)
+            %(base_price)s, %(usage_limit)s,
+            %(valid_until)s::timestamp AT TIME ZONE 'Europe/Istanbul')
     RETURNING coupon_id
 """
 
 UPDATE_COUPON = """
     UPDATE coupons
     SET usage_limit = %(usage_limit)s,
-        valid_until = %(valid_until)s
+        valid_until = %(valid_until)s::timestamp AT TIME ZONE 'Europe/Istanbul'
     WHERE coupon_id = %(coupon_id)s
     RETURNING coupon_id
 """

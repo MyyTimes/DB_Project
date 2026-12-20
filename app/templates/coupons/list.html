@@ -18,7 +18,7 @@
         <th>Discount</th>
         <th class="text-end">Base Price</th>
         <th class="text-center">Usage</th>
-        <th>Valid Until (UTC)</th>
+        <th>Valid until (Turkey time)</th>
         <th>Status</th>
         <th class="text-end">Actions</th>
       </tr>
@@ -37,7 +37,7 @@
         </td>
         <td class="text-end">{{ c.base_price }} TRY</td>
         <td class="text-center">{{ c.used_count }} / {{ c.usage_limit }}</td>
-        <td>{{ c.valid_until.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>{{ c.valid_until|local_dt }}</td>
         <td>
           {% if c.state == 'ACTIVE' %}
             <span class="badge bg-success">ACTIVE</span>

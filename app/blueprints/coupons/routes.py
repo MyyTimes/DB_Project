@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
@@ -10,6 +10,7 @@ from app.database import execute, query
 from . import bp
 from . import queries as q
 
+TURKEY = timezone(timedelta(hours=3))
 
 def _instructor_workshops():
     if g.role == "ADMIN":
@@ -23,7 +24,7 @@ def _parse_valid_until(raw_dt: str):
     try:
         dt = datetime.fromisoformat(raw_dt)
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
+            dt = dt.replace(tzinfo=TURKEY)
         return dt
     except ValueError:
         return None
@@ -91,7 +92,7 @@ def create_coupon():
             errors["usage_limit"] = "Usage limit must be at least 1."
 
         valid_until = _parse_valid_until(raw_valid_until)
-        if valid_until is None or valid_until <= datetime.now(timezone.utc):
+        if valid_until is None or valid_until <= datetime.now(TURKEY):
             errors["valid_until"] = "Expiration date must be in the future."
 
         if not errors:
@@ -105,7 +106,7 @@ def create_coupon():
                         "discount_value": discount_value,
                         "base_price": workshop["price"],
                         "usage_limit": int(raw_usage_limit),
-                        "valid_until": valid_until,
+                        "valid_until": valid_until.replace(tzinfo=None),
                     },
                 )
             except pgerr.UniqueViolation:
@@ -133,7 +134,7 @@ def edit_coupon(coupon_id):
 
     form = {
         "usage_limit": coupon["usage_limit"],
-        "valid_until": coupon["valid_until"].strftime("%Y-%m-%dT%H:%M"),
+        "valid_until": coupon["valid_until"].astimezone(TURKEY).strftime("%Y-%m-%dT%H:%M"),
     }
     errors = {}
 
@@ -156,7 +157,7 @@ def edit_coupon(coupon_id):
                     {
                         "coupon_id": coupon_id,
                         "usage_limit": int(raw_usage_limit),
-                        "valid_until": valid_until,
+                        "valid_until": valid_until.replace(tzinfo=None),
                     },
                 )
             except pgerr.CheckViolation:
