@@ -18,7 +18,7 @@
         <select class="form-select {{ error_class(errors, 'location_id') }}" id="location_id" name="location_id" required>
             {% for l in locations %}
             <option value="{{ l.location_id }}" {{ 'selected' if form.get('location_id')|string == l.location_id|string }}>
-                {{ l.city }} · {{ l.venue_name }} ({{ l.district }})
+                {{ l.city }} · {{ l.venue_name }} — {{ l.address }} ({{ l.district }})
             </option>
             {% endfor %}
         </select>

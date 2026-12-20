@@ -29,7 +29,8 @@ LIST_SESSIONS = """
     JOIN workshops w ON w.workshop_id = s.workshop_id
     JOIN locations l ON l.location_id = s.location_id
     LEFT JOIN meeting_span ms ON ms.session_id = s.session_id
-    WHERE (%(when)s = 'all'
+    WHERE NOT w.is_deleted                       -- groups of archived workshops are not offered
+      AND (%(when)s = 'all'
            OR (%(when)s = 'upcoming' AND ms.last_end >= NOW())
            OR (%(when)s = 'past'     AND ms.last_end <  NOW()))
       AND (%(city)s::text IS NULL OR l.city = %(city)s)
@@ -86,7 +87,7 @@ SEAT_CHECK = """
 GET_SESSION = """
     SELECT s.session_id, s.group_name, s.capacity, s.remaining_capacity,
            s.workshop_id, s.location_id,
-           w.title AS workshop_title, w.duration_minutes, w.price,
+           w.title AS workshop_title, w.duration_minutes, w.price, w.is_deleted AS workshop_deleted,
            w.instructor_id, u.full_name AS instructor_name,
            l.venue_name, l.city, l.district, l.address
     FROM sessions s
@@ -118,9 +119,9 @@ LIST_WORKSHOP_CHOICES = """
 """
 
 LIST_LOCATION_CHOICES = """
-    SELECT location_id, venue_name, city, district
+    SELECT location_id, venue_name, city, district, address
     FROM locations
-    ORDER BY city, venue_name
+    ORDER BY city, venue_name, address
 """
 
 LIST_CITIES = "SELECT DISTINCT city FROM locations ORDER BY city"

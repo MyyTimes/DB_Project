@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
@@ -76,7 +77,22 @@ def dashboard(user_id):
     """Q-02: earnings, bookings, occupancy and rating per workshop, plus totals."""
     _require_self_or_admin(user_id)
     instructor = _get_instructor_or_404(user_id)
-    rows = query(q.INSTRUCTOR_DASHBOARD, {"instructor_id": user_id})
+
+    # Optional period: groups whose first lesson is between these Turkey dates (inclusive).
+    period, error = {}, None
+    for key in ("date_from", "date_to"):
+        raw = request.args.get(key, "").strip()
+        try:
+            period[key] = date.fromisoformat(raw) if raw else None
+        except ValueError:
+            error, period[key] = "Enter dates as YYYY-MM-DD.", None
+    if period["date_from"] and period["date_to"] and period["date_from"] > period["date_to"]:
+        error = "The start date must not be after the end date."
+    if error:
+        flash(error, "danger")
+        period = {"date_from": None, "date_to": None}
+
+    rows = query(q.INSTRUCTOR_DASHBOARD, {"instructor_id": user_id, **period})
 
     total_seats = sum(r["total_seats"] for r in rows)
     review_count = sum(r["review_count"] for r in rows)
@@ -90,7 +106,7 @@ def dashboard(user_id):
         if review_count else None,
         "review_count": review_count,
     }
-    return render_template("instructors/dashboard.html", i=instructor, rows=rows, totals=totals)
+    return render_template("instructors/dashboard.html", i=instructor, rows=rows, totals=totals, period=period)
 
 
 @bp.route("/<int:user_id>/delete", methods=["POST"])

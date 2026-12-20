@@ -50,7 +50,9 @@ UPDATE_INSTRUCTOR = """
 
 # ---------- Q-02: instructor dashboard ----------
 # One row per workshop of the instructor: earnings, confirmed bookings, occupancy and rating.
-# Every measure is aggregated in its own CTE and joined on workshop_id afterwards. Joining
+# my_sessions picks the instructor's groups whose first lesson falls in the chosen period
+# (Turkey dates, both ends inclusive; an empty end means "no limit"). Every measure is then
+# aggregated over my_sessions in its own CTE and joined on workshop_id afterwards. Joining
 # bookings, payments and reviews in one query would multiply rows (join fan-out) and inflate SUMs.
 INSTRUCTOR_DASHBOARD = """
     WITH my_workshops AS (
@@ -58,40 +60,50 @@ INSTRUCTOR_DASHBOARD = """
         FROM workshops
         WHERE instructor_id = %(instructor_id)s AND is_deleted = FALSE
     ),
-    seat_stats AS (
-        SELECT s.workshop_id,
-               COUNT(*)                                AS session_count,
-               SUM(s.capacity)                         AS total_seats,
-               SUM(s.capacity - s.remaining_capacity)  AS taken_seats
+    my_sessions AS (
+        SELECT s.session_id, s.workshop_id, s.capacity, s.remaining_capacity
         FROM sessions s
-        WHERE s.workshop_id IN (SELECT workshop_id FROM my_workshops)
-        GROUP BY s.workshop_id
+        JOIN my_workshops w ON w.workshop_id = s.workshop_id
+        LEFT JOIN LATERAL (
+            SELECT MIN(m.start_time) AS first_start
+            FROM session_meetings m
+            WHERE m.session_id = s.session_id
+        ) fm ON TRUE
+        WHERE (%(date_from)s::date IS NULL
+               OR fm.first_start >= %(date_from)s::date::timestamp AT TIME ZONE 'Europe/Istanbul')
+          AND (%(date_to)s::date IS NULL
+               OR fm.first_start <  (%(date_to)s::date + 1)::timestamp AT TIME ZONE 'Europe/Istanbul')
+    ),
+    seat_stats AS (
+        SELECT workshop_id,
+               COUNT(*)                            AS session_count,
+               SUM(capacity)                       AS total_seats,
+               SUM(capacity - remaining_capacity)  AS taken_seats
+        FROM my_sessions
+        GROUP BY workshop_id
     ),
     booking_stats AS (
         SELECT s.workshop_id, COUNT(*) AS confirmed_bookings
-        FROM sessions s
+        FROM my_sessions s
         JOIN bookings b ON b.session_id = s.session_id
-        WHERE s.workshop_id IN (SELECT workshop_id FROM my_workshops)
-          AND b.status = 'CONFIRMED'
+        WHERE b.status = 'CONFIRMED'
         GROUP BY s.workshop_id
     ),
     earnings AS (
         SELECT s.workshop_id, SUM(p.amount) AS earned
-        FROM sessions s
+        FROM my_sessions s
         JOIN bookings b ON b.session_id = s.session_id
         JOIN payments p ON p.booking_id = b.booking_id
-        WHERE s.workshop_id IN (SELECT workshop_id FROM my_workshops)
-          AND p.status = 'APPROVED'
+        WHERE p.status = 'APPROVED'
         GROUP BY s.workshop_id
     ),
     ratings AS (
         SELECT s.workshop_id,
                ROUND(AVG(r.rating), 2) AS avg_rating,
                COUNT(*)                AS review_count
-        FROM sessions s
+        FROM my_sessions s
         JOIN bookings b ON b.session_id = s.session_id
         JOIN reviews r  ON r.booking_id = b.booking_id
-        WHERE s.workshop_id IN (SELECT workshop_id FROM my_workshops)
         GROUP BY s.workshop_id
     )
     SELECT w.workshop_id, w.title, w.price,
