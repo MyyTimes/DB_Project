@@ -1,15 +1,45 @@
 """Raw SQL for workshops, workshop_media, detail view, and CRUD (owner: Eren Oğuz)."""
 
-LIST_WORKSHOPS = """
+WORKSHOP_SORT_SQL = {
+    "upcoming": "next_session_at ASC NULLS LAST, w.workshop_id ASC",
+    "newest": "w.created_at DESC, w.workshop_id DESC",
+    "rating": "rev.avg_rating DESC NULLS LAST, rev.review_count DESC NULLS LAST, w.workshop_id ASC",
+    "price_asc": "w.price ASC, w.workshop_id ASC",
+    "price_desc": "w.price DESC, w.workshop_id ASC",
+}
+
+LIST_WORKSHOPS_TEMPLATE = """
     SELECT w.workshop_id, w.title, c.name AS category, u.full_name AS instructor_name,
-       w.instructor_id, w.price, w.duration_minutes, wm.media_url AS cover_url
+           w.instructor_id, w.price, w.duration_minutes, wm.media_url AS cover_url,
+           COALESCE(rev.avg_rating, 0) AS avg_rating,
+           COALESCE(rev.review_count, 0) AS review_count,
+           (
+               SELECT MIN(sm.start_time) AT TIME ZONE 'Europe/Istanbul'
+               FROM sessions s
+               JOIN session_meetings sm ON sm.session_id = s.session_id
+               WHERE s.workshop_id = w.workshop_id
+                 AND sm.start_time > NOW()
+           ) AS next_session_at,
+           COUNT(*) OVER() AS total_count
     FROM workshops w
     JOIN categories c ON c.category_id = w.category_id
     JOIN users u      ON u.user_id = w.instructor_id
-    LEFT JOIN workshop_media wm ON wm.workshop_id = w.workshop_id AND wm.is_thumbnail
-    WHERE NOT w.is_deleted AND NOT c.is_deleted
-    ORDER BY w.created_at DESC, w.workshop_id
-    LIMIT %s OFFSET %s
+    LEFT JOIN workshop_media wm
+           ON wm.workshop_id = w.workshop_id AND wm.is_thumbnail
+    LEFT JOIN (
+        SELECT s.workshop_id,
+               ROUND(AVG(r.rating)::numeric, 1) AS avg_rating,
+               COUNT(r.review_id) AS review_count
+        FROM reviews r
+        JOIN bookings b ON b.booking_id = r.booking_id
+        JOIN sessions s ON s.session_id = b.session_id
+        GROUP BY s.workshop_id
+    ) rev ON rev.workshop_id = w.workshop_id
+    WHERE NOT w.is_deleted
+      AND NOT c.is_deleted
+      AND (%(category_id)s IS NULL OR w.category_id = %(category_id)s)
+    ORDER BY {order_by}
+    LIMIT %(limit)s OFFSET %(offset)s
 """
 
 LIST_CATEGORIES = """

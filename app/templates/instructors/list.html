@@ -1,30 +1,91 @@
 {% extends "base.html" %}
 {% block title %}Instructors{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Instructors</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-0">Instructors</h1>
+        <p class="text-body-secondary small mb-0" id="instructorCount">
+            {{ instructors|length }} instructor{{ '' if instructors|length == 1 else 's' }}
+        </p>
+    </div>
+    {% if instructors %}
+    <div style="min-width: 240px;">
+        <input type="search" id="instructorSearch" class="form-control form-control-sm"
+               placeholder="Search by name or expertise..." aria-label="Search instructors">
+    </div>
+    {% endif %}
+</div>
 
 {% if instructors %}
-<div class="table-responsive">
-<table class="table table-hover align-middle">
-    <thead><tr><th>Name</th><th>Expertise</th><th class="text-end">Workshops</th><th>Instructor since</th><th></th></tr></thead>
-    <tbody>
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-3" id="instructorGrid">
     {% for i in instructors %}
-        <tr>
-            <td><a href="{{ url_for('instructors.instructor_profile', user_id=i.user_id) }}">{{ i.full_name }}</a></td>
-            <td>{{ i.expertise }}</td>
-            <td class="text-end">{{ i.workshop_count }}</td>
-            <td>{{ i.approved_at.strftime('%d.%m.%Y') }}</td>
-            <td class="text-end">
+    {% set name_parts = i.full_name.split() %}
+    {% set initials = (name_parts[0][0] ~ (name_parts[-1][0] if name_parts|length > 1 else ''))|upper %}
+    <div class="col instructor-item" data-search="{{ (i.full_name ~ ' ' ~ i.expertise)|lower }}">
+        <div class="card h-100 workshop-card shadow-sm p-3">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="instructor-avatar" aria-hidden="true">{{ initials }}</div>
+                <div class="min-w-0">
+                    <h2 class="h6 fw-bold mb-1 text-truncate">
+                        <a class="text-decoration-none text-dark"
+                           href="{{ url_for('instructors.instructor_profile', user_id=i.user_id) }}">
+                            {{ i.full_name }}
+                        </a>
+                    </h2>
+                    <span class="badge badge-soft-accent">{{ i.expertise }}</span>
+                </div>
+            </div>
+
+            <div class="small text-body-secondary mb-3">
+                <strong>{{ i.workshop_count }}</strong> workshop{{ '' if i.workshop_count == 1 else 's' }}
+                · Since {{ i.approved_at.strftime('%d.%m.%Y') }}
+            </div>
+
+            <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2">
+                <a class="small fw-semibold text-decoration-none"
+                   href="{{ url_for('instructors.instructor_profile', user_id=i.user_id) }}">
+                    View profile →
+                </a>
                 {% if g.role == 'ADMIN' or (g.user_id and g.user_id == i.user_id) %}
-                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('instructors.dashboard', user_id=i.user_id) }}">Dashboard</a>
+                <a class="btn btn-sm btn-outline-secondary"
+                   href="{{ url_for('instructors.dashboard', user_id=i.user_id) }}">Dashboard</a>
                 {% endif %}
-            </td>
-        </tr>
+            </div>
+        </div>
+    </div>
     {% endfor %}
-    </tbody>
-</table>
+</div>
+
+<div id="instructorEmpty" class="card p-5 text-center text-body-secondary shadow-sm d-none">
+    No instructors match your search.
 </div>
 {% else %}
-<p class="text-body-secondary">No instructors yet.</p>
+<div class="card p-5 text-center text-body-secondary shadow-sm">
+    No instructors yet.
+</div>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    const input = document.getElementById('instructorSearch');
+    if (!input) return;
+    const items = Array.from(document.querySelectorAll('.instructor-item'));
+    const countEl = document.getElementById('instructorCount');
+    const emptyEl = document.getElementById('instructorEmpty');
+
+    input.addEventListener('input', () => {
+        const term = input.value.trim().toLowerCase();
+        let visible = 0;
+        items.forEach(item => {
+            const match = !term || item.dataset.search.includes(term);
+            item.classList.toggle('d-none', !match);
+            if (match) visible++;
+        });
+        countEl.textContent = `${visible} instructor${visible === 1 ? '' : 's'}`;
+        emptyEl.classList.toggle('d-none', visible > 0);
+    });
+})();
+</script>
 {% endblock %}
