@@ -1,5 +1,6 @@
 {# Links appear automatically once the matching blueprint is registered (has_endpoint). #}
-<nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom">
+{% set ep = request.endpoint or '' %}
+<nav class="navbar navbar-expand-lg navbar-faber sticky-top">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('main.index') }}">
             <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="28" height="28">
@@ -13,28 +14,28 @@
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto">
                 {% if has_endpoint('search.search') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('search.search') }}">Search</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'search.search' }}" href="{{ url_for('search.search') }}">Search</a></li>
                 {% endif %}
                 {% if has_endpoint('search.top_rated') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('search.top_rated') }}">Top rated</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'search.top_rated' }}" href="{{ url_for('search.top_rated') }}">Top rated</a></li>
                 {% endif %}
                 {% if has_endpoint('workshops.list_workshops') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('workshops.list_workshops') }}">Workshops</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if ep.startswith('workshops.') }}" href="{{ url_for('workshops.list_workshops') }}">Workshops</a></li>
                 {% endif %}
                 {% if has_endpoint('sessions.list_sessions') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('sessions.list_sessions') }}">Sessions</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if ep.startswith('sessions.') }}" href="{{ url_for('sessions.list_sessions') }}">Sessions</a></li>
                 {% endif %}
                 {% if has_endpoint('instructors.list_instructors') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('instructors.list_instructors') }}">Instructors</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'instructors.list_instructors' }}" href="{{ url_for('instructors.list_instructors') }}">Instructors</a></li>
                 {% endif %}
                 {% if has_endpoint('locations.list_locations') %}
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('locations.list_locations') }}">Locations</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if ep.startswith('locations.') }}" href="{{ url_for('locations.list_locations') }}">Locations</a></li>
                 {% endif %}
 
                 {% if g.role in ('INSTRUCTOR', 'ADMIN') %}
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Manage</a>
-                    <ul class="dropdown-menu">
+                    <ul class="dropdown-menu shadow-sm border-0">
                         {% if has_endpoint('coupons.list_coupons') %}
                         <li><a class="dropdown-item" href="{{ url_for('coupons.list_coupons') }}">Coupons</a></li>
                         {% endif %}
@@ -70,7 +71,7 @@
                 {% endif %}
             </ul>
 
-            <ul class="navbar-nav align-items-lg-center">
+            <ul class="navbar-nav align-items-lg-center gap-lg-1">
                 {% if g.user_id %}
                 {% set held = held_seat_count() %}
                 <li class="nav-item dropdown">
@@ -78,7 +79,7 @@
                         {{ g.full_name }} <span class="badge text-bg-secondary">{{ g.role }}</span>
                         {% if held %}<span class="badge text-bg-success" title="A seat is held for you">{{ held }}</span>{% endif %}
                     </a>
-                    <ul class="dropdown-menu dropdown-menu-end">
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
                         {% if has_endpoint('auth.profile') %}
                         <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">Profile</a></li>
                         {% endif %}
@@ -108,7 +109,7 @@
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Log in</a></li>
                 {% endif %}
                 {% if has_endpoint('auth.register') %}
-                <li class="nav-item"><a class="btn btn-primary btn-sm ms-lg-2" href="{{ url_for('auth.register') }}">Sign up</a></li>
+                <li class="nav-item"><a class="btn btn-primary btn-sm px-3 rounded-pill ms-lg-2" href="{{ url_for('auth.register') }}">Sign up</a></li>
                 {% endif %}
                 {% endif %}
             </ul>

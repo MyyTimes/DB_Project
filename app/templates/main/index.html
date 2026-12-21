@@ -1,15 +1,82 @@
 {% extends "base.html" %}
 {% block title %}Home{% endblock %}
 {% block content %}
-<section class="py-5 text-center">
-    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="72" height="72" class="mb-3">
-    <h1 class="fw-bold">Find your next hobby workshop</h1>
-    <p class="lead text-body-secondary col-lg-7 mx-auto">
+<section class="hero-faber text-center mb-5 shadow-sm">
+    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="64" height="64" class="mb-3">
+    <h1 class="display-5 fw-bold mb-3">Find your next hobby workshop</h1>
+    <p class="lead text-body-secondary col-lg-7 mx-auto mb-4">
         Pottery, cooking, music, photography and more — book a seat in a one-day workshop
         or a multi-week course near you.
     </p>
-    {% if has_endpoint('workshops.list_workshops') %}
-    <a class="btn btn-primary btn-lg" href="{{ url_for('workshops.list_workshops') }}">Browse workshops</a>
-    {% endif %}
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+        {% if has_endpoint('workshops.list_workshops') %}
+        <a class="btn btn-primary btn-lg px-4" href="{{ url_for('workshops.list_workshops') }}">Browse workshops</a>
+        {% endif %}
+        {% if has_endpoint('search.search') %}
+        <a class="btn btn-outline-primary btn-lg px-4" href="{{ url_for('search.search') }}">Search sessions</a>
+        {% endif %}
+    </div>
 </section>
+
+{% if featured_workshops %}
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-baseline mb-3">
+        <h2 class="h4 fw-bold mb-0">Upcoming workshops</h2>
+        {% if has_endpoint('workshops.list_workshops') %}
+        <a class="small fw-semibold text-decoration-none" href="{{ url_for('workshops.list_workshops') }}">View all →</a>
+        {% endif %}
+    </div>
+    <div class="row row-cols-1 row-cols-md-3 g-3">
+        {% for w in featured_workshops %}
+        <div class="col">
+            <div class="card h-100 workshop-card shadow-sm">
+                <img class="card-img-top"
+                     src="{{ w.cover_url or url_for('static', filename='img/placeholder.svg') }}"
+                     alt="{{ w.title }}">
+                <div class="card-body d-flex flex-column">
+                    <span class="badge badge-soft-accent align-self-start mb-2">{{ w.category }}</span>
+                    <h3 class="h5 card-title mb-1">{{ w.title }}</h3>
+                    <p class="card-text text-body-secondary small mb-3">{{ w.instructor_name }} · {{ w.duration_minutes }} min</p>
+                    <div class="mt-auto d-flex justify-content-between align-items-center">
+                        <strong class="price">{{ "%.2f"|format(w.price) }} TRY</strong>
+                        <a href="{{ url_for('workshops.workshop_detail', workshop_id=w.workshop_id) }}"
+                           class="btn btn-sm btn-outline-primary">View</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if recent_reviews %}
+<section class="mb-4">
+    <div class="d-flex justify-content-between align-items-baseline mb-3">
+        <h2 class="h4 fw-bold mb-0">What participants say</h2>
+        {% if has_endpoint('search.top_rated') %}
+        <a class="small fw-semibold text-decoration-none" href="{{ url_for('search.top_rated') }}">Top rated →</a>
+        {% endif %}
+    </div>
+    <div class="row row-cols-1 row-cols-md-3 g-3">
+        {% for r in recent_reviews %}
+        <div class="col">
+            <div class="card h-100 p-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="rating fs-5" style="--rating: {{ r.rating }}" aria-label="{{ r.rating }} out of 5"></span>
+                    <small class="text-body-secondary">{{ r.created_local.strftime('%d.%m.%Y') }}</small>
+                </div>
+                <p class="mb-3 flex-grow-1">“{{ r.comment }}”</p>
+                <div class="border-top pt-2 small">
+                    <div class="fw-semibold">{{ r.reviewer_name }}</div>
+                    <a class="text-decoration-none" href="{{ url_for('workshops.workshop_detail', workshop_id=r.workshop_id) }}">
+                        {{ r.workshop_title }} →
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
 {% endblock %}

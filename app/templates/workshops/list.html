@@ -2,31 +2,92 @@
 {% from "partials/_pagination.html" import pagination %}
 {% block title %}Workshops{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Workshops</h1>
-  {% if g.role in ('INSTRUCTOR', 'ADMIN') %}
-    <a href="{{ url_for('workshops.create_workshop') }}" class="btn btn-primary">+ New Workshop</a>
-  {% endif %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-0">Workshops</h1>
+    <p class="text-body-secondary small mb-0">{{ total_count }} workshop{{ '' if total_count == 1 else 's' }} available</p>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <form method="get" action="{{ url_for('workshops.list_workshops') }}" class="d-flex align-items-center gap-2">
+      {% if selected_category %}
+      <input type="hidden" name="category_id" value="{{ selected_category }}">
+      {% endif %}
+      <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Sort workshops">
+        <option value="upcoming" {{ 'selected' if sort == 'upcoming' }}>Upcoming first</option>
+        <option value="rating" {{ 'selected' if sort == 'rating' }}>Highest rated</option>
+        <option value="price_asc" {{ 'selected' if sort == 'price_asc' }}>Price: Low to high</option>
+        <option value="price_desc" {{ 'selected' if sort == 'price_desc' }}>Price: High to low</option>
+        <option value="newest" {{ 'selected' if sort == 'newest' }}>Newest</option>
+      </select>
+    </form>
+    {% if g.role in ('INSTRUCTOR', 'ADMIN') %}
+      <a href="{{ url_for('workshops.create_workshop') }}" class="btn btn-primary btn-sm text-nowrap">+ New Workshop</a>
+    {% endif %}
+  </div>
 </div>
 
-<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+{% if categories %}
+<div class="category-pills mb-4">
+  <a href="{{ url_for('workshops.list_workshops', sort=sort) }}"
+     class="category-pill {{ 'active' if not selected_category }}">All</a>
+  {% for cat in categories %}
+  <a href="{{ url_for('workshops.list_workshops', category_id=cat.category_id, sort=sort) }}"
+     class="category-pill {{ 'active' if selected_category == cat.category_id }}">{{ cat.name }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if workshops %}
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-3 mb-4">
   {% for w in workshops %}
   <div class="col">
-    <div class="card h-100">
-      <img class="card-img-top" style="aspect-ratio: 1/1; object-fit: cover;"
-           src="{{ w.cover_url or url_for('static', filename='img/placeholder.svg') }}" alt="">
-      <div class="card-body d-flex flex-column">
-        <span class="badge text-bg-secondary align-self-start mb-2">{{ w.category }}</span>
-        <h5 class="card-title">{{ w.title }}</h5>
-        <p class="card-text text-body-secondary small mb-3">{{ w.instructor_name }} · {{ w.duration_minutes }} min</p>
-        <div class="mt-auto d-flex justify-content-between align-items-center">
-          <strong>{{ "%.2f"|format(w.price) }} TRY</strong>
-          <a href="{{ url_for('workshops.workshop_detail', workshop_id=w.workshop_id) }}" class="btn btn-sm btn-outline-primary">View</a>
+    <div class="card h-100 workshop-card shadow-sm">
+      <div class="card-img-wrap">
+        <img src="{{ w.cover_url or url_for('static', filename='img/placeholder.svg') }}" alt="{{ w.title }}">
+        <span class="badge rounded-pill img-badge">{{ w.category }}</span>
+      </div>
+      <div class="card-body d-flex flex-column p-3">
+        <h2 class="h6 fw-bold card-title mb-1">
+          <a href="{{ url_for('workshops.workshop_detail', workshop_id=w.workshop_id) }}"
+             class="text-decoration-none text-dark stretched-link">{{ w.title }}</a>
+        </h2>
+        <p class="card-text text-body-secondary small mb-2">
+          {{ w.instructor_name }} · {{ w.duration_minutes }} min
+        </p>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 small mb-3">
+          {% if w.review_count > 0 %}
+            <span>
+              <span class="rating" style="--rating: {{ w.avg_rating }}"></span>
+              <span class="fw-semibold">{{ w.avg_rating }}</span>
+              <span class="text-body-secondary">({{ w.review_count }})</span>
+            </span>
+          {% else %}
+            <span class="text-body-secondary">New</span>
+          {% endif %}
+
+          {% if w.next_session_at %}
+            <span class="badge badge-soft-accent">Next: {{ w.next_session_at.strftime('%d %b') }}</span>
+          {% endif %}
+        </div>
+
+        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+          <strong class="price">{{ "%.2f"|format(w.price) }} TRY</strong>
+          <span class="small fw-semibold" style="color: var(--faber-accent);">View →</span>
         </div>
       </div>
     </div>
   </div>
   {% endfor %}
 </div>
+{% else %}
+<div class="card p-5 text-center text-body-secondary shadow-sm mb-4">
+  <p class="mb-2">No workshops found in this category.</p>
+  <div>
+    <a href="{{ url_for('workshops.list_workshops') }}" class="btn btn-outline-primary btn-sm">Show all workshops</a>
+  </div>
+</div>
+{% endif %}
+
 {{ pagination(page, has_next, 'workshops.list_workshops', request.args) }}
 {% endblock %}

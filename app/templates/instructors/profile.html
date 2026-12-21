@@ -1,66 +1,103 @@
 {% extends "base.html" %}
 {% block title %}{{ i.full_name }}{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
         <li class="breadcrumb-item"><a href="{{ url_for('instructors.list_instructors') }}">Instructors</a></li>
         <li class="breadcrumb-item active" aria-current="page">{{ i.full_name }}</li>
     </ol>
 </nav>
 
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-    <div>
-        <h1 class="h3 mb-1">{{ i.full_name }}</h1>
-        <p class="text-body-secondary mb-0">{{ i.expertise }} · instructor since {{ i.approved_at.strftime('%d.%m.%Y') }}</p>
-    </div>
-    {% set can_manage = g.role == 'ADMIN' or (g.user_id and g.user_id == i.user_id) %}
-    {% if can_manage %}
-    <div class="text-nowrap">
-        <a class="btn btn-outline-secondary" href="{{ url_for('instructors.dashboard', user_id=i.user_id) }}">Dashboard</a>
-        <a class="btn btn-outline-primary" href="{{ url_for('instructors.edit_instructor', user_id=i.user_id) }}">Edit profile</a>
-        {% if g.role == 'ADMIN' %}
-        <form class="d-inline" method="post" action="{{ url_for('instructors.delete_instructor', user_id=i.user_id) }}"
-              data-confirm="Remove the instructor role of {{ i.full_name }}? The account stays as a regular user.">
-            <button class="btn btn-outline-danger" type="submit">Remove instructor</button>
-        </form>
+{% set can_manage = g.role == 'ADMIN' or (g.user_id and g.user_id == i.user_id) %}
+{% set name_parts = i.full_name.split() %}
+{% set initials = (name_parts[0][0] ~ (name_parts[-1][0] if name_parts|length > 1 else ''))|upper %}
+
+<div class="card shadow-sm p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="instructor-avatar" aria-hidden="true">{{ initials }}</div>
+            <div>
+                <h1 class="h3 fw-bold mb-1">{{ i.full_name }}</h1>
+                <div class="d-flex flex-wrap align-items-center gap-2 small text-body-secondary">
+                    <span class="badge badge-soft-accent">{{ i.expertise }}</span>
+                    <span>·</span>
+                    <span>Instructor since {{ i.approved_at.strftime('%d.%m.%Y') }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if can_manage %}
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('instructors.dashboard', user_id=i.user_id) }}">Dashboard</a>
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('instructors.edit_instructor', user_id=i.user_id) }}">Edit profile</a>
+            {% if g.role == 'ADMIN' %}
+            <form class="d-inline" method="post" action="{{ url_for('instructors.delete_instructor', user_id=i.user_id) }}"
+                  data-confirm="Remove the instructor role of {{ i.full_name }}? The account stays as a regular user.">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Remove instructor</button>
+            </form>
+            {% endif %}
+        </div>
         {% endif %}
     </div>
-    {% endif %}
 </div>
 
 <div class="row g-4">
     <div class="col-lg-5">
-        <h2 class="h6 text-body-secondary">About</h2>
-        <p style="white-space: pre-line">{{ i.bio }}</p>
-        {% if i.qualifications %}
-        <h2 class="h6 text-body-secondary">Qualifications</h2>
-        <p style="white-space: pre-line">{{ i.qualifications }}</p>
-        {% endif %}
-    </div>
-    <div class="col-lg-7">
-        <h2 class="h6 text-body-secondary">Workshops</h2>
-        {% if workshops %}
-        <div class="list-group">
-            {% for w in workshops %}
-            <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
-                <div>
-                    <div class="fw-semibold">{{ w.title }}</div>
-                    <div class="small text-body-secondary">
-                        {{ w.duration_minutes }} min · {{ w.price }} TRY ·
-                        {% if w.next_lesson_local %}next lesson {{ w.next_lesson_local.strftime('%d.%m.%Y %H:%M') }}
-                        {% else %}no upcoming lessons{% endif %}
-                    </div>
-                </div>
-                {% if can_manage %}
-                <a class="btn btn-sm btn-outline-primary text-nowrap"
-                   href="{{ url_for('sessions.create_session', workshop_id=w.workshop_id) }}">Add session</a>
-                {% endif %}
-            </div>
-            {% endfor %}
+        <div class="card shadow-sm p-4 h-100">
+            <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-2">About</h2>
+            <p class="mb-0" style="white-space: pre-line">{{ i.bio }}</p>
+
+            {% if i.qualifications %}
+            <hr class="my-4">
+            <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-2">Qualifications</h2>
+            <p class="mb-0" style="white-space: pre-line">{{ i.qualifications }}</p>
+            {% endif %}
         </div>
-        {% else %}
-        <p class="text-body-secondary">No workshops yet.</p>
-        {% endif %}
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
+                <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-0">Workshops</h2>
+                <span class="badge badge-soft-accent rounded-pill">{{ workshops|length }}</span>
+            </div>
+
+            {% if workshops %}
+            <div class="list-group list-group-flush">
+                {% for w in workshops %}
+                <div class="list-group-item px-4 py-3 d-flex justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="fw-semibold mb-1">
+                            {% if has_endpoint('workshops.workshop_detail') %}
+                            <a class="text-decoration-none text-dark" href="{{ url_for('workshops.workshop_detail', workshop_id=w.workshop_id) }}">{{ w.title }}</a>
+                            {% else %}
+                            {{ w.title }}
+                            {% endif %}
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 small text-body-secondary">
+                            <span>{{ w.duration_minutes }} min</span>
+                            <span>·</span>
+                            <strong style="color: var(--faber-accent);">{{ w.price }} TRY</strong>
+                            {% if w.next_lesson_local %}
+                            <span class="badge badge-soft-accent">Next: {{ w.next_lesson_local.strftime('%d.%m.%Y %H:%M') }}</span>
+                            {% else %}
+                            <span>· no upcoming lessons</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if can_manage %}
+                    <a class="btn btn-sm btn-outline-primary text-nowrap"
+                       href="{{ url_for('sessions.create_session', workshop_id=w.workshop_id) }}">+ Add session</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="card-body p-4 text-body-secondary small">
+                No workshops yet.
+            </div>
+            {% endif %}
+        </div>
     </div>
 </div>
 {% endblock %}

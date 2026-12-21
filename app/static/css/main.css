@@ -1,16 +1,113 @@
-/* FaberSQL custom styles. Bootstrap does most of the work; keep this file small. */
+/* FaberSQL custom styles — unified terracotta theme on top of Bootstrap 5.3 */
 
 :root {
-    --faber-accent: #c2410c;       /* terracotta, pottery-ish */
+    --faber-accent: #c2410c;        /* terracotta */
+    --faber-accent-hover: #9a3412;
+    --faber-accent-active: #7c2d12;
     --faber-accent-soft: #fff1e8;
+    --faber-bg: #f8f7f5;            /* warm off-white page background */
+    --faber-border: #e7e5e4;
+    --faber-text-dark: #1c1917;
+
+    /* Bootstrap 5.3 theme variable overrides */
+    --bs-primary: #c2410c;
+    --bs-primary-rgb: 194, 65, 12;
+    --bs-link-color: #c2410c;
+    --bs-link-color-rgb: 194, 65, 12;
+    --bs-link-hover-color: #9a3412;
+    --bs-link-hover-color-rgb: 154, 52, 18;
+    --bs-body-bg: var(--faber-bg);
+    --bs-body-color: var(--faber-text-dark);
+}
+
+/* Primary buttons (Bootstrap 5.3 button tokens) */
+.btn-primary {
+    --bs-btn-bg: var(--faber-accent);
+    --bs-btn-border-color: var(--faber-accent);
+    --bs-btn-hover-bg: var(--faber-accent-hover);
+    --bs-btn-hover-border-color: var(--faber-accent-hover);
+    --bs-btn-active-bg: var(--faber-accent-active);
+    --bs-btn-active-border-color: var(--faber-accent-active);
+    --bs-btn-disabled-bg: var(--faber-accent);
+    --bs-btn-disabled-border-color: var(--faber-accent);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--faber-accent);
+    --bs-btn-border-color: var(--faber-accent);
+    --bs-btn-hover-bg: var(--faber-accent);
+    --bs-btn-hover-border-color: var(--faber-accent);
+    --bs-btn-active-bg: var(--faber-accent-hover);
+    --bs-btn-active-border-color: var(--faber-accent-hover);
+}
+
+/* Terracotta focus glow on inputs */
+.form-control:focus,
+.form-select:focus {
+    border-color: #ea580c;
+    box-shadow: 0 0 0 0.25rem rgba(194, 65, 12, 0.16);
+}
+
+/* Navbar */
+.navbar-faber {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--faber-border);
+    box-shadow: 0 1px 3px rgba(28, 25, 23, 0.04);
 }
 
 .navbar-brand {
     font-weight: 700;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
+    color: var(--faber-text-dark);
+}
+
+.navbar-faber .nav-link {
+    font-weight: 500;
+    color: #57534e;
+    transition: color 0.15s ease;
+}
+
+.navbar-faber .nav-link:hover,
+.navbar-faber .nav-link.active {
+    color: var(--faber-accent);
+}
+
+@media (min-width: 992px) {
+    .navbar-faber .nav-link.active {
+        font-weight: 600;
+        position: relative;
+    }
+    .navbar-faber .nav-link.active::after {
+        content: "";
+        position: absolute;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: 0.1rem;
+        height: 2px;
+        border-radius: 2px;
+        background-color: var(--faber-accent);
+    }
+}
+
+/* Global cards */
+.card {
+    border-color: var(--faber-border);
+    border-radius: 0.85rem;
+    background-color: #ffffff;
 }
 
 /* Workshop cards (list / search pages) */
+.workshop-card {
+    overflow: hidden;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.workshop-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(28, 25, 23, 0.08);
+    border-color: #d6d3d1;
+}
+
 .workshop-card .card-img-top {
     aspect-ratio: 16 / 9;
     object-fit: cover;
@@ -18,8 +115,41 @@
 }
 
 .workshop-card .price {
-    font-weight: 600;
+    font-weight: 700;
     color: var(--faber-accent);
+}
+
+.badge-soft-accent {
+    background-color: var(--faber-accent-soft);
+    color: var(--faber-accent);
+    font-weight: 600;
+}
+
+/* Home hero banner */
+.hero-faber {
+    background: linear-gradient(135deg, #fff7f2 0%, #ffffff 55%, #fef2eb 100%);
+    border: 1px solid #f5d8c8;
+    border-radius: 1.25rem;
+    padding: 3.5rem 1.5rem;
+}
+
+.step-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background-color: var(--faber-accent-soft);
+    color: var(--faber-accent);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+/* Centered form wrapper for create/edit pages */
+.form-shell {
+    max-width: 720px;
+    margin-inline: auto;
 }
 
 /* Rating stars: <span class="rating" style="--rating: 4.3"></span> */
@@ -32,8 +162,186 @@
     -webkit-text-fill-color: transparent;
 }
 
-/* Tables with many columns (admin / dashboard) */
+/* Tables */
 .table-nowrap td,
 .table-nowrap th {
     white-space: nowrap;
+}
+
+.table > thead > tr > th {
+    color: #57534e;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+/* Workshop catalog polish */
+.workshop-card .card-img-wrap {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    background: var(--faber-accent-soft);
+}
+
+.workshop-card .card-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.25s ease;
+}
+
+.workshop-card:hover .card-img-wrap img {
+    transform: scale(1.04);
+}
+
+.workshop-card .img-badge {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(4px);
+    color: var(--faber-accent);
+    font-weight: 600;
+    font-size: 0.72rem;
+    box-shadow: 0 2px 6px rgba(28, 25, 23, 0.1);
+}
+
+.category-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.category-pill {
+    border: 1px solid var(--faber-border);
+    background: #ffffff;
+    color: #57534e;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.category-pill:hover {
+    border-color: var(--faber-accent);
+    color: var(--faber-accent);
+}
+
+.category-pill.active {
+    background: var(--faber-accent);
+    border-color: var(--faber-accent);
+    color: #ffffff;
+}
+
+/* Instructor profile avatar */
+.instructor-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--faber-accent-soft);
+    color: var(--faber-accent);
+    font-weight: 700;
+    font-size: 1.2rem;
+    letter-spacing: 0.03em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid #f5d8c8;
+}
+
+/* Sessions table polish */
+.table-sessions > thead > tr > th {
+    background-color: #faf9f7;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom-color: var(--faber-border);
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.table-sessions tbody tr:hover {
+    background-color: #fff9f5;
+}
+
+.table-sessions .session-title-link {
+    color: var(--faber-text-dark);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.table-sessions .session-title-link:hover {
+    color: var(--faber-accent);
+}
+
+.table-sessions .num-col {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.badge-soft-success {
+    background-color: #ecfdf3;
+    color: #027a48;
+    font-weight: 600;
+}
+
+.badge-soft-secondary {
+    background-color: #f5f5f4;
+    color: #57534e;
+    font-weight: 600;
+}
+
+.seat-bar {
+    height: 4px;
+    border-radius: 999px;
+    background-color: #e7e5e4;
+    overflow: hidden;
+    width: 64px;
+}
+
+.seat-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+}
+
+/* Top rated podium cards */
+.podium-section {
+    scroll-margin-top: 5rem;
+}
+
+.rank-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.rank-1 {
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fcd34d;
+}
+
+.rank-2 {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.rank-3 {
+    background: #ffedd5;
+    color: #9a3412;
+    border: 1px solid #fdba74;
+}
+
+.podium-card-1 {
+    border-color: #fde68a;
+    background: linear-gradient(180deg, #fffdf5 0%, #ffffff 45%);
 }

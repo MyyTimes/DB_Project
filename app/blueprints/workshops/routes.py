@@ -76,10 +76,30 @@ def _check_owner_or_admin(workshop):
 @bp.route("/")
 def list_workshops():
     page = max(request.args.get("page", 1, type=int), 1)
-    rows = query(q.LIST_WORKSHOPS, (PAGE + 1, (page - 1) * PAGE))
+    category_id = request.args.get("category_id", type=int)
+    sort = request.args.get("sort", "upcoming").strip()
+    if sort not in q.WORKSHOP_SORT_SQL:
+        sort = "upcoming"
+
+    sql = q.LIST_WORKSHOPS_TEMPLATE.format(order_by=q.WORKSHOP_SORT_SQL[sort])
+    rows = query(
+        sql,
+        {
+            "category_id": category_id,
+            "limit": PAGE + 1,
+            "offset": (page - 1) * PAGE,
+        },
+    )
+    categories = query(q.LIST_CATEGORIES)
+    total_count = rows[0]["total_count"] if rows else 0
+
     return render_template(
         "workshops/list.html",
         workshops=rows[:PAGE],
+        categories=categories,
+        selected_category=category_id,
+        sort=sort,
+        total_count=total_count,
         page=page,
         has_next=len(rows) > PAGE,
     )
