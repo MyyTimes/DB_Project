@@ -9,7 +9,13 @@ from . import queries as q
 
 @bp.route("/")
 def index():
-    return render_template("main/index.html")
+    featured_workshops = query(q.FEATURED_WORKSHOPS)
+    recent_reviews = query(q.RECENT_REVIEWS)
+    return render_template(
+        "main/index.html",
+        featured_workshops=featured_workshops,
+        recent_reviews=recent_reviews,
+    )
 
 
 @bp.route("/health")
