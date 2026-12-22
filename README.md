@@ -100,17 +100,22 @@ put its templates in `app/templates/<name>/`, and its report queries in `db/quer
 | M1: requirements (FR / NFR) | Done |
 | M2: ER design, relational schema, query plan | Done |
 | M3: schema in PostgreSQL, constraints and tests, seed data, Flask app with raw SQL, Q-01 – Q-11 | Done (changes from M2 in `docs/M2_revisions.md`) |
-| M4: remaining Flask pages, final report and demo | Planned |
+| M4: remaining Flask pages, final report and demo | Done (changes from M3 in `docs/M3_revisions.md`) |
 
-Planned for M4:
+Completed in M4:
 
 | Member | Work |
 |---|---|
-| Eren Kadir Çevik | Flask page for Q-07 on the attendance page; booking / payment history report for admins; payment edge cases (retry after a rejected payment) |
-| Muhammed Yusuf Yıldız | Schedule the archiving job; editing the lessons of an existing group; Q-02 filters by date range |
-| Eren Oğuz | Flask report pages for Q-04 and Q-08; media upload instead of URLs |
-| Eray Sezgin Sarıdağ | Notification of the next waiting user in the UI; Flask page for Q-09 |
-| Ömer Faruk Kaya | Audit log viewer for admins; Flask page for Q-10; password reset |
+| Eren Kadir Çevik | Q-03 group summary page and Q-07 on the attendance page; booking / payment report for admins; retry after a rejected payment; attendance locked after a certificate; category delete guard and reusable category names |
+| Muhammed Yusuf Yıldız | Adding, moving and cancelling the lessons of an existing group; Q-02 filter by date range; archive script and archive page; removing the instructor role |
+| Eren Oğuz | Report pages for Q-04 and Q-08; workshop delete guard; workshop list and theme redesign |
+| Eray Sezgin Sarıdağ | Notification of the next waiting user and automatic expiry of held seats; Flask page for Q-09 |
+| Ömer Faruk Kaya | Audit log viewer for admins; Flask page for Q-10; password reset; withdrawing a pending instructor application |
+
+Not implemented (planned for M4):
+
+- Media upload: media is still added by URL.
+- Automatic scheduling of the archiving job: it is started by hand with `scripts/archive_sessions.py`.
 
 Every change goes through a pull request to `main` and is reviewed before merge.
 
