@@ -60,3 +60,27 @@ SOFT_DELETE_SUBTREE = """
     UPDATE categories SET is_deleted = TRUE
     WHERE category_id IN (SELECT category_id FROM subtree)
 """
+
+CATEGORY_ACTIVE_WORKSHOPS = """
+    WITH RECURSIVE subtree AS (
+        SELECT category_id FROM categories WHERE category_id = %s AND NOT is_deleted
+        UNION ALL
+        SELECT c.category_id
+        FROM categories c
+        JOIN subtree t ON c.parent_id = t.category_id
+        WHERE NOT c.is_deleted
+    )
+    SELECT COUNT(*) AS busy
+    FROM workshops w
+    WHERE w.category_id IN (SELECT category_id FROM subtree)
+      AND NOT w.is_deleted
+      AND EXISTS (
+          SELECT 1
+          FROM sessions s
+          JOIN bookings b ON b.session_id = s.session_id
+          WHERE s.workshop_id = w.workshop_id
+            AND b.status = 'CONFIRMED'
+            AND (SELECT MAX(m.end_time) FROM session_meetings m
+                 WHERE m.session_id = s.session_id) > NOW()
+      )
+"""

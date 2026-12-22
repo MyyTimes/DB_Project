@@ -83,6 +83,14 @@ def edit_category(category_id):
 @bp.route("/<int:category_id>/delete", methods=["POST"])
 @role_required("ADMIN")
 def delete_category(category_id):
+    busy = query(q.CATEGORY_ACTIVE_WORKSHOPS, (category_id,), one=True)["busy"]
+    if busy:
+        flash(
+            f"This category cannot be deleted: {busy} workshop(s) in it or its subcategories "
+            "have confirmed bookings that have not finished yet.",
+            "danger",
+        )
+        return redirect(url_for(".list_categories"))
     hidden = execute(q.SOFT_DELETE_SUBTREE, (category_id,))
     if hidden == 0:
         abort(404)
