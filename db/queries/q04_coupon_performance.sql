@@ -1,10 +1,10 @@
 -- Q-04 · Coupon performance (Eren Oğuz) · FR-12, FR-13
--- Status: updated for EO-1 (uses coupons.base_price snapshot instead of current workshops.price).
+-- Status: discount = bookings.list_price - final_price (price at booking time, not affected by later price changes).
 -- Flask:  used by /coupons/report (app/blueprints/coupons/routes.py)
 SELECT c.coupon_id, c.code, w.title,
        COUNT(b.booking_id) FILTER (WHERE b.status = 'CONFIRMED')                    AS uses,
        COALESCE(SUM(p.amount), 0)                                                   AS revenue,
-       COALESCE(SUM(c.base_price - b.final_price) FILTER (WHERE b.status = 'CONFIRMED'), 0) AS total_discount,
+       COALESCE(SUM(b.list_price - b.final_price) FILTER (WHERE b.status = 'CONFIRMED'), 0) AS total_discount,
        ROUND(c.used_count * 100.0 / c.usage_limit, 2)                               AS usage_rate_pct,
        CASE WHEN c.valid_until < NOW()          THEN 'EXPIRED'
             WHEN c.used_count >= c.usage_limit  THEN 'USED UP'

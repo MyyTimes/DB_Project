@@ -83,10 +83,11 @@ app/templates/    base.html, partials/, errors/, <blueprint>/
 app/static/       css/, js/, img/, vendor/
 db/queries/       Q-01 – Q-11 report queries (owner, FRs and how to run them in each header)
 db/tests/         constraints.sql (rejected rows) and consistency.sql (cross-table checks, all 0)
-docs/             M2_revisions.md, evidence/,
+docs/             M2_revisions.md, M3_revisions.md, evidence/,
                   FaberSQL_Relational_Schema_M2.png (earlier relational schema, before the M3 changes),
-                  FaberSQL_ER_Conceptual_M3.png (conceptual model, Chen / EER),
-                  FaberSQL_Relational_Schema_M3.png (relational schema as implemented in db/init)
+                  FaberSQL_ER_Conceptual_M3.png, FaberSQL_Relational_Schema_M3.png (M3 versions),
+                  FaberSQL_ER_Conceptual_M4.png (final conceptual model, Chen / EER),
+                  FaberSQL_Relational_Schema_M4.png (final relational schema as implemented in db/init)
 ```
 
 Adding a new part: create `db/init/NN_<table>.sql`, create `app/blueprints/<name>/`
